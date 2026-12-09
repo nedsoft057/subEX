@@ -74,8 +74,10 @@ export async function identifyVendors(descriptors: string[]): Promise<{ ids: Map
   let error: string | undefined;
   if (geminiReady() && todo.length) {
     try {
-      for (let i = 0; i < todo.length; i += 50) {
-        const chunk = todo.slice(i, i + 50);
+      const started = Date.now();
+      for (let i = 0; i < todo.length; i += 60) {
+        if (Date.now() - started > 30000) break; // leave the rest to the rules, stay inside the time limit
+        const chunk = todo.slice(i, i + 60);
         const text = await gemini(`Identify these ${chunk.length} descriptors. Return one object per descriptor, same order, descriptor copied exactly.\n\n${chunk.map((d, n) => `${n + 1}. ${d}`).join("\n")}`, {
           system: SYSTEM,
           json: true,

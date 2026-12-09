@@ -2,7 +2,7 @@
 // Handles the common Nigerian bank layouts: Date / Narration / Debit / Credit,
 // or Date / Description / Amount with negatives for money out.
 import type { BankStream, Cycle } from "./types";
-import { identifyVendors } from "./vendors";
+import { identifyVendors, identifyWithRules } from "./vendors";
 
 export type Row = { date: string; description: string; amount: number }; // amount > 0 means money out
 
@@ -92,7 +92,18 @@ function addCycle(d: string, c: Cycle) {
 // one charge from a brand the AI says is subscription-billed.
 export async function streamsFromStatement(csv: string): Promise<{ streams: BankStream[]; rows: number; skipped: number; vendorError?: string; extractor: "gemini" | "rules" | "mixed" }> {
   const { rows, skipped } = parseStatement(csv);
-  const { ids, error } = await identifyVendors(rows.map((r) => r.description));
+  // Only lines that could be recurring go to the AI: they repeat (ignoring
+  // reference numbers), or look like an online merchant. One-off POS buys,
+  // transfers and bank charges are left to the rules. Keeps a full year fast.
+  const key = (d: string) => d.toLowerCase().replace(/[0-9#*\/.-]+/g, " ").replace(/\s+/g, " ").trim();
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(key(r.description), (counts.get(key(r.description)) || 0) + 1);
+  const worth = (d: string) =>
+    !/(nip trf|trf to|trf frm|transfer|cash wdl|atm|stamp duty|vat on|sms alert|salary|reversal|airtime|vtu)/i.test(d) &&
+    ((counts.get(key(d)) || 0) >= 2 || /(\*|\.com|\.io|subscr|premium|plus|\bpro\b|bill|membership|monthly)/i.test(d));
+  const forAi = [...new Set(rows.map((r) => r.description).filter(worth))].slice(0, 400);
+  const { ids, error } = await identifyVendors(forAi);
+  for (const r of rows) if (!ids.has(r.description)) ids.set(r.description, identifyWithRules(r.description));
   const groups = new Map<string, Row[]>();
   for (const r of rows) {
     const id = ids.get(r.description)!;
