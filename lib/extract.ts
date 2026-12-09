@@ -143,19 +143,55 @@ export function extractWithRules(e: RawEmail): Extracted {
 
 const memo = new Map<string, Extracted>();
 
-export async function extractAll(emails: RawEmail[]): Promise<ExtractedEmail[]> {
-  const useAi = geminiReady();
-  return pool(emails, 4, async (email) => {
-    const key = email.id + ":" + email.subject;
-    if (useAi) {
-      try {
-        const data = memo.get(key) ?? (await extractWithGemini(email));
-        memo.set(key, data);
-        return { email, data, extractor: "gemini" as const };
-      } catch (err) {
-        return { email, data: extractWithRules(email), extractor: "rules" as const, error: String(err).slice(0, 160) };
-      }
-    }
-    return { email, data: extractWithRules(email), extractor: "rules" as const };
+const BATCH_SCHEMA = { type: "ARRAY", items: { ...SCHEMA, properties: { id: { type: "STRING" }, ...SCHEMA.properties }, required: ["id", ...SCHEMA.required] } };
+
+// Several emails per request: far fewer calls, which matters on the free tier.
+async function extractBatch(emails: RawEmail[]): Promise<Map<string, Extracted>> {
+  const text = emails
+    .map((e) => {
+      const body = e.body.length > 2500 ? e.body.slice(0, 2500) + " [truncated]" : e.body;
+      return `=== EMAIL id=${e.id} ===\nFrom: ${e.from}\nSubject: ${e.subject}\nSent: ${e.date}\n\n${body}`;
+    })
+    .join("\n\n");
+  const out = await gemini(`Read each email below separately and return one object per email, with "id" copied exactly.\n\n${text}`, {
+    system: SYSTEM,
+    json: true,
+    schema: BATCH_SCHEMA,
+    timeoutMs: 30000,
   });
+  const arr = JSON.parse(out) as (Partial<Extracted> & { id: string })[];
+  const map = new Map<string, Extracted>();
+  for (const r of arr) if (r && r.id) map.set(r.id, clean(r));
+  return map;
+}
+
+export async function extractAll(emails: RawEmail[]): Promise<ExtractedEmail[]> {
+  const result = new Map<string, ExtractedEmail>();
+  const todo: RawEmail[] = [];
+  for (const email of emails) {
+    const hit = memo.get(email.id + ":" + email.subject);
+    if (hit) result.set(email.id, { email, data: hit, extractor: "gemini" });
+    else todo.push(email);
+  }
+  let error: string | undefined;
+  if (geminiReady() && todo.length) {
+    const started = Date.now();
+    const chunks: RawEmail[][] = [];
+    for (let i = 0; i < todo.length; i += 8) chunks.push(todo.slice(i, i + 8));
+    await pool(chunks, 2, async (chunk) => {
+      if (error || Date.now() - started > 35000) return; // stay well inside the 60s function limit
+      try {
+        const got = await extractBatch(chunk);
+        for (const email of chunk) {
+          const d = got.get(email.id);
+          if (!d) continue;
+          memo.set(email.id + ":" + email.subject, d);
+          result.set(email.id, { email, data: d, extractor: "gemini" });
+        }
+      } catch (e) {
+        error = String((e as Error).message || e).slice(0, 160);
+      }
+    });
+  }
+  return emails.map((email) => result.get(email.id) ?? { email, data: extractWithRules(email), extractor: "rules" as const, ...(error && geminiReady() ? { error } : {}) });
 }

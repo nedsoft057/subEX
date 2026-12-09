@@ -459,8 +459,8 @@ function AgentShow() {
             <li>Knows when to accept, counter, wait, escalate or cancel.</li>
             <li>Nothing goes out without your approval.</li>
           </ul>
-          <Link href="/app" className="btn-dark sm">
-            Try it on the demo statement
+          <Link href="/app?sample=1" className="btn-dark sm">
+            Try it with sample data
           </Link>
         </div>
         <div className="agent-phone" ref={ref}>
@@ -735,7 +735,7 @@ export default function Landing() {
               <span className="dd-row"><Logo name="Canva" size={22} /> Canva Pro <i className="dd-tag red">Trial converted</i></span>
               <span className="dd-msg">Please cancel now and refund the ₦21,163 charged after my trial ended.</span>
             </div>
-            <Link href="/app" className="btn-light sm">See cancellation in action</Link>
+            <Link href="/app?sample=1" className="btn-light sm">See cancellation in action</Link>
           </Reveal>
           <Reveal className="diff-card dark">
             <small>For subscriptions you still use</small>

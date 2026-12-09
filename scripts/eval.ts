@@ -6,7 +6,7 @@
 //   GEMINI_API_KEY=... npm run eval   rules + Gemini
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import type { Extracted, ExtractedEmail, FxInfo, RawEmail, Status } from "../lib/types";
-import { extractWithGemini, extractWithRules } from "../lib/extract";
+import { extractAll, extractWithRules } from "../lib/extract";
 import { vendorScore } from "../lib/fuzzy";
 import { reconcile } from "../lib/reconcile";
 import { demoStreams } from "../lib/demo-bank";
@@ -52,12 +52,17 @@ const want: Record<string, Status> = {
 async function run(name: "rules" | "gemini") {
   type Row = { id: string; tag: string; subject: string; expected: Gold; got: Extracted; score: ReturnType<typeof score>; allOk: boolean; ms: number; error?: string };
   const rows: Row[] = [];
+  const batch = name === "gemini" ? await extractAll(cases.map((c) => c.email)) : [];
   for (const c of cases) {
     let got: Extracted;
     let error: string | undefined;
     const t = Date.now();
     try {
-      got = name === "gemini" ? await extractWithGemini(c.email) : extractWithRules(c.email);
+      if (name === "gemini") {
+        const b = batch.find((x) => x.email.id === c.email.id)!;
+        if (b.extractor !== "gemini") throw new Error(b.error || "fell back to rules");
+        got = b.data;
+      } else got = extractWithRules(c.email);
     } catch (e) {
       error = String(e).slice(0, 200);
       got = { kind: "not_subscription", vendor: null, plan: null, amount: null, currency: null, cycle: "unknown", charge_date: null, next_date: null, evidence: null, confidence: 0 };
@@ -65,7 +70,6 @@ async function run(name: "rules" | "gemini") {
     const s = score(got, c.expected);
     rows.push({ id: c.id, tag: c.tag, subject: c.email.subject, expected: c.expected, got, score: s, allOk: Object.values(s).every(Boolean), ms: Date.now() - t, error });
     process.stdout.write(Object.values(s).every(Boolean) ? "." : "x");
-    if (name === "gemini") await new Promise((r) => setTimeout(r, 400)); // free tier pacing
   }
   process.stdout.write("\n");
 

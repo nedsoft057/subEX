@@ -128,6 +128,7 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
+    const wantSample = new URLSearchParams(location.search).get("sample") === "1";
     fetch("/api/status")
       .then((r) => r.json())
       .then((st: Svc) => {
@@ -139,9 +140,9 @@ export default function Dashboard() {
         } catch {
           /* ignore */
         }
-        setMode(st.gmailConnected || hasCsv ? "live" : "demo");
+        setMode(wantSample && !st.gmailConnected && !hasCsv ? "demo" : "live");
       })
-      .catch(() => setMode("demo"));
+      .catch(() => setMode("live"));
     const p = new URLSearchParams(location.search);
     const e = p.get("error");
     if (e) setErr(e === "gmail_not_configured" ? "Gmail is not configured on this deployment." : "Gmail connection was cancelled or failed.");
@@ -221,14 +222,11 @@ export default function Dashboard() {
 
   const sources = (
     <div className="db-sources">
-      <div className="seg2 mode-seg">
-        <button className={mode === "live" ? "on" : ""} onClick={() => setMode("live")}>
+      {mode === "live" && (
+        <span className="live-pill small">
           <i className="live-dot" /> Live
-        </button>
-        <button className={mode === "demo" ? "on" : ""} onClick={() => setMode("demo")}>
-          Demo
-        </button>
-      </div>
+        </span>
+      )}
       <input
         ref={fileRef}
         type="file"
@@ -242,7 +240,11 @@ export default function Dashboard() {
       />
       {mode === "demo" ? (
         <div className="src-note2">
-          Sample inbox and a sample naira card. Nothing here is yours.
+          <b>Sample data</b>
+          A sample inbox and naira card, for trying subEX without connecting anything.
+          <button className="mini-btn2" onClick={() => setMode("live")}>
+            Use my own data
+          </button>
           <button
             className="linkish"
             onClick={async () => {
@@ -352,7 +354,7 @@ export default function Dashboard() {
             <h1>Subscription overview</h1>
             <span>
               {mode === "demo"
-                ? "Demo data"
+                ? "Sample data"
                 : liveEmpty
                   ? "Connect your accounts to start"
                   : `Live · ${[inbox === "gmail" ? "your Gmail" : null, bank === "csv" ? "your bank statement" : bank === "plaid" ? "Plaid sandbox (test bank)" : null].filter(Boolean).join(" + ")}`}
@@ -399,7 +401,7 @@ export default function Dashboard() {
                 <button className="btn-dark2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
               </div>
             </div>
-            <button className="linkish" onClick={() => setMode("demo")}>Or explore with demo data</button>
+            <button className="linkish" onClick={() => setMode("demo")}>No accounts handy? Try it with sample data</button>
           </section>
         )}
         {mode === "live" && inbox === "gmail" && bank === "none" && (
@@ -416,8 +418,8 @@ export default function Dashboard() {
         )}
         {mode === "demo" && (
           <div className="note action soft">
-            <span>You&apos;re looking at demo data.</span>
-            <button className="btn-ghost" onClick={() => setMode("live")}>Switch to live</button>
+            <span>You&apos;re looking at sample data, not your accounts.</span>
+            <button className="btn-ghost" onClick={() => setMode("live")}>Use my own data</button>
           </div>
         )}
         {err && <div className="note err">{err}</div>}
@@ -593,7 +595,7 @@ export default function Dashboard() {
               </details>
             )}
             <footer className="db-foot">
-              <span>Built by Favour Ndukwu.{mode === "demo" ? " Demo data is synthetic and labelled in each detail view." : " Your data stays in your browser session; nothing is sent without your approval."}</span>
+              <span>Built by Favour Ndukwu.{mode === "demo" ? " Sample data is synthetic and labelled in each detail view." : " Your data stays in your browser session; nothing is sent without your approval."}</span>
               <Link href="/testing">How it is tested →</Link>
             </footer>
           </>
@@ -841,7 +843,7 @@ function Drawer({
           </>
         )}
 
-        {it.charged && it.status !== "missed_payment" && (
+        {(it.charged || it.status === "receipt_only") && it.status !== "missed_payment" && (
           <div className="agent-box">
             <h4>Hand it to the agent</h4>
             {existing ? (
@@ -862,7 +864,7 @@ function Drawer({
                   </div>
                 </div>
                 {(() => {
-                  const kind = decision === "cancel" ? "cancel" : it.status === "price_hike" ? "negotiate" : it.status === "matched" && decision !== "keep" ? null : it.status === "matched" ? null : "cancel";
+                  const kind = decision === "cancel" ? "cancel" : it.status === "price_hike" ? "negotiate" : it.status === "matched" || it.status === "receipt_only" ? null : "cancel";
                   if (!kind) return <p className="by2">{decision === "keep" ? "Healthy and in use. Nothing for the agent to do." : "Tell subEX if you still use it."}</p>;
                   return (
                     <>

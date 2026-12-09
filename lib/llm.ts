@@ -22,6 +22,15 @@ function version(name: string) {
   return m ? Number(m[1]) * 100 + Number(m[2] || 0) : 0;
 }
 
+let ranked: string[] = [];
+let coolUntil = 0; // after a rate limit, skip AI for a short while instead of hammering
+
+export class RateLimitError extends Error {}
+
+export function aiCoolingDown() {
+  return Date.now() < coolUntil;
+}
+
 async function discover(): Promise<string> {
   const key = process.env.GEMINI_API_KEY!;
   const res = await fetch(`${BASE}/models?pageSize=1000&key=${key}`, { cache: "no-store" });
@@ -35,16 +44,14 @@ async function discover(): Promise<string> {
     version(n) * 10 + (/-flash$/.test(n) ? 3 : /-flash-latest$/.test(n) ? 2 : /-lite$/.test(n) ? 1 : 0); // prefer stable full Flash
   names.sort((a, b) => rank(b) - rank(a));
   if (!names.length) throw new Error("No Gemini Flash model is available to this API key");
-  return names[0];
+  ranked = names;
+  const env = process.env.GEMINI_MODEL;
+  return env && names.includes(env) ? env : names[0];
 }
 
 /** Resolve (once) which model to call. */
 export async function resolveModel(force = false): Promise<string> {
   if (resolved && !force) return resolved;
-  if (!force && process.env.GEMINI_MODEL && !resolved) {
-    resolved = process.env.GEMINI_MODEL;
-    return resolved;
-  }
   if (!discovering) discovering = discover().finally(() => (discovering = null));
   resolved = await discovering;
   return resolved;
@@ -87,7 +94,9 @@ export async function gemini(prompt: string, opts: GenOpts = {}): Promise<string
   const t = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 30000);
   try {
     let swapped = false;
-    for (let attempt = 0; attempt < 5; attempt++) {
+    const triedModels: string[] = [];
+    if (aiCoolingDown()) throw new RateLimitError("Gemini free-tier limit reached for now, using rules for this run");
+    for (let attempt = 0; attempt < 6; attempt++) {
       const res = await fetch(`${BASE}/models/${model}:generateContent?key=${key}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -111,13 +120,28 @@ export async function gemini(prompt: string, opts: GenOpts = {}): Promise<string
         thinking = false; // model does not accept this thinking option
         continue;
       }
-      if (res.status === 429 || res.status >= 500) {
-        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+      if (res.status === 429) {
+        // one short wait, then try the next Flash model (separate quota), then give up fast
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
+        const next = ranked.find((m) => m !== model && !triedModels.includes(m));
+        if (next && triedModels.length < 2) {
+          triedModels.push(model);
+          model = next;
+          continue;
+        }
+        coolUntil = Date.now() + 60_000;
+        throw new RateLimitError("Gemini free-tier limit reached for now, using rules for this run");
+      }
+      if (res.status >= 500 && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1000));
         continue;
       }
       throw new Error(`Gemini ${res.status} (${model}): ${errText.slice(0, 200)}`);
     }
-    throw new Error("Gemini is rate limiting this key, try again in a minute");
+    throw new Error("Gemini did not answer, using rules for this run");
   } finally {
     clearTimeout(t);
   }
@@ -137,16 +161,12 @@ export async function pool<T, R>(items: T[], limit: number, fn: (x: T) => Promis
   return out;
 }
 
-let verified: { model: string; at: number } | null = null;
-
-/** Cheap check that the key works and which model answers. Cached for 10 minutes per instance. */
+/** Checks the key by listing models (does not use generation quota). */
 export async function checkGemini(): Promise<{ model: string | null; error: string | null }> {
   if (!geminiReady()) return { model: null, error: null };
-  if (verified && Date.now() - verified.at < 600_000) return { model: verified.model, error: null };
   try {
-    await gemini("Reply with the single word OK.", { timeoutMs: 15000 });
-    verified = { model: geminiModel(), at: Date.now() };
-    return { model: verified.model, error: null };
+    const m = await resolveModel();
+    return { model: m, error: aiCoolingDown() ? "Free-tier limit reached, back in a minute" : null };
   } catch (e) {
     return { model: null, error: String((e as Error).message || e).slice(0, 220) };
   }
