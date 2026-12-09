@@ -86,24 +86,31 @@ export async function fetchReceipts(token: string, max = 30): Promise<RawEmail[]
   if (!list.ok) throw new Error(`gmail list ${list.status}`);
   const { messages = [] } = (await list.json()) as { messages?: { id: string }[] };
 
-  const out: RawEmail[] = [];
-  for (const m of messages) {
-    const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=full`, { headers: h });
-    if (!r.ok) continue;
-    const msg = (await r.json()) as { id: string; internalDate: string; payload: Part & { headers: { name: string; value: string }[] } };
-    const hdr = (n: string) => msg.payload.headers.find((x) => x.name.toLowerCase() === n)?.value || "";
-    const { plain, html } = bodyOf(msg.payload);
-    // HTML is usually the richer copy for receipts; plain text is often a stub.
-    const body = html ? htmlToText(html) : plain;
-    out.push({
-      id: msg.id,
-      from: hdr("from"),
-      subject: hdr("subject"),
-      date: new Date(Number(msg.internalDate)).toISOString().slice(0, 10),
-      body: body.slice(0, 8000),
-    });
-  }
-  return out;
+  // fetch messages 6 at a time instead of one by one
+  const out: (RawEmail | null)[] = new Array(messages.length).fill(null);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(6, messages.length) }, async () => {
+      while (i < messages.length) {
+        const idx = i++;
+        const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${messages[idx].id}?format=full`, { headers: h });
+        if (!r.ok) continue;
+        const msg = (await r.json()) as { id: string; internalDate: string; payload: Part & { headers: { name: string; value: string }[] } };
+        const hdr = (n: string) => msg.payload.headers.find((x) => x.name.toLowerCase() === n)?.value || "";
+        const { plain, html } = bodyOf(msg.payload);
+        // HTML is usually the richer copy for receipts; plain text is often a stub.
+        const body = html ? htmlToText(html) : plain;
+        out[idx] = {
+          id: msg.id,
+          from: hdr("from"),
+          subject: hdr("subject"),
+          date: new Date(Number(msg.internalDate)).toISOString().slice(0, 10),
+          body: body.slice(0, 8000),
+        };
+      }
+    }),
+  );
+  return out.filter((x): x is RawEmail => !!x);
 }
 
 // ---------- agent mail: send approved messages and read replies ----------

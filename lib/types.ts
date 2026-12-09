@@ -79,8 +79,8 @@ export type Reconciled = {
 
 export type PipelineResult = {
   meta: {
-    inbox: "demo" | "gmail";
-    bank: "demo" | "plaid" | "csv";
+    inbox: "demo" | "gmail" | "none";
+    bank: "demo" | "plaid" | "csv" | "none";
     extractor: "gemini" | "rules" | "mixed";
     model: string | null;
     fx: FxInfo;

@@ -104,11 +104,15 @@ export function reconcile(
       let status: Status = "receipt_only";
       if (failed && (!receipt || emailDate(failed) >= emailDate(receipt))) {
         status = "missed_payment";
-        reasons.push(`"${failed.email.subject}" on ${emailDate(failed)} and no matching charge on this card.`);
+        reasons.push(`"${failed.email.subject}" on ${emailDate(failed)}${streams.length ? " and no matching charge on this card" : ""}.`);
       } else if (trial && !receipt) {
         reasons.push(`Free trial ends ${trial.data.next_date || "soon"} and has not charged this card yet. Cancel before then if you do not want it.`);
       } else {
-        reasons.push("Receipt found but no recurring charge on this card. It may be billed to another card, PayPal, or an app store.");
+        reasons.push(
+          streams.length
+            ? "Receipt found but no recurring charge on this card. It may be billed to another card, PayPal, or an app store."
+            : "Found in your inbox. Add a bank statement so subEX can check what was actually charged.",
+        );
       }
       out.push({
         ...base,
@@ -180,26 +184,54 @@ export function reconcile(
     });
   });
 
+  const noInbox = emails.length === 0;
   streams.forEach((s, si) => {
     if (sUsed.has(si)) return;
-    out.push({
+    const sorted = [...s.txns].sort((a, b) => a.date.localeCompare(b.date));
+    const first = sorted[0]?.date;
+    const named = s.vendor && s.vendor !== s.merchant ? [`"${s.merchant}" identified as ${s.vendor}${s.vendorWhy ? `: ${s.vendorWhy}` : ""}.`] : [];
+    const base = {
       id: "s-" + s.id,
       name: s.vendor || s.merchant,
-      status: "ghost_charge",
-      reasons: [
-        ...(s.vendor && s.vendor !== s.merchant ? [`"${s.merchant}" identified as ${s.vendor}${s.vendorWhy ? `: ${s.vendorWhy}` : ""}.`] : []),
-        `Recurring charge on the card (${s.txns.length} payments since ${[...s.txns].sort((a, b) => a.date.localeCompare(b.date))[0]?.date}).`,
-        "No receipt, trial, or price email for this merchant in the inbox. Could be a forgotten subscription or a bundled app store charge.",
-      ],
       matchScore: null,
-      expected: null,
       charged: { amount: s.last_amount, currency: s.currency, date: s.last_date },
       chargedInExpectedCcy: null,
-      gapPct: null,
       monthlyNgn: toMonthly(toNgn(s.last_amount, s.currency), s.cycle),
       emailIds: [],
       streamId: s.id,
       nextDate: s.predicted_next || null,
+    };
+    // The statement alone can show a price increase: the latest charge jumped
+    // well past the previous one (beyond what FX movement explains).
+    const prev = sorted.length >= 2 ? sorted[sorted.length - 2] : null;
+    const jump = prev ? (s.last_amount - prev.amount) / prev.amount : 0;
+    if (prev && jump > tolerance + 0.02) {
+      out.push({
+        ...base,
+        status: "price_hike",
+        reasons: [
+          ...named,
+          `Charged ${fmt(s.last_amount, s.currency)} on ${s.last_date}, up from ${fmt(prev.amount, s.currency)} on ${prev.date} (+${(jump * 100).toFixed(1)}%).`,
+          `That is more than the ${(tolerance * 100).toFixed(0)}% allowance for exchange-rate movement, so it looks like a real price increase.`,
+        ],
+        expected: { amount: prev.amount, currency: s.currency, cycle: s.cycle },
+        chargedInExpectedCcy: s.last_amount,
+        gapPct: jump,
+      });
+      return;
+    }
+    out.push({
+      ...base,
+      status: "ghost_charge",
+      reasons: [
+        ...named,
+        `Recurring charge on the card (${s.txns.length} payment${s.txns.length > 1 ? "s" : ""} since ${first}).`,
+        noInbox
+          ? "No inbox connected, so subEX cannot check for a receipt. Connect Gmail to see whether you signed up for it."
+          : "No receipt, trial, or price email for this merchant in the inbox. Could be a forgotten subscription or a bundled app store charge.",
+      ],
+      expected: null,
+      gapPct: null,
     });
   });
 
@@ -207,10 +239,10 @@ export function reconcile(
   return out.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.monthlyNgn - a.monthlyNgn);
 }
 
-export function leakNgn(items: Reconciled[], fx: FxInfo): number {
+export function leakNgn(items: Reconciled[], fx: FxInfo, hasInbox = true): number {
   let leak = 0;
   for (const it of items) {
-    if (it.status === "ghost_charge" || it.status === "trial_converted") leak += it.monthlyNgn;
+    if (it.status === "trial_converted" || (it.status === "ghost_charge" && hasInbox)) leak += it.monthlyNgn;
     if (it.status === "price_hike" && it.expected && it.chargedInExpectedCcy != null) {
       const over = it.chargedInExpectedCcy - it.expected.amount;
       leak += toMonthly(convert(over, it.expected.currency, "NGN", fx) ?? 0, it.expected.cycle);

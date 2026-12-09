@@ -8,7 +8,7 @@ import { CaseDrawer, CasesList, loadCases, saveCases, stateLabel } from "./agent
 import { defaultKind, factsFrom, type Case } from "@/lib/case";
 
 type Draft = { id: string; to: string; subject: string; body: string; by: string };
-type Svc = { gemini: string | null; google: boolean; gmailConnected: boolean; gmailSend?: boolean; plaid: boolean };
+type Svc = { gemini: string | null; geminiError?: string | null; google: boolean; gmailConnected: boolean; gmailSend?: boolean; plaid: boolean };
 type Decision = "keep" | "cancel";
 type Stream = PipelineResult["streams"][number] & { note?: string };
 
@@ -62,9 +62,15 @@ function useCountUp(target: number, ms = 900) {
 
 export default function Dashboard() {
   const [svc, setSvc] = useState<Svc | null>(null);
-  const [inbox, setInbox] = useState<"demo" | "gmail">("demo");
-  const [bank, setBank] = useState<"demo" | "plaid" | "csv">("demo");
-  const [csv, setCsv] = useState<{ name: string; text: string } | null>(null);
+  // Live = the user's own Gmail and statement. Demo = sample data. Never mixed.
+  const [mode, setMode] = useState<"live" | "demo" | null>(null);
+  const [csv, setCsv] = useState<{ name: string; text: string } | null>(null); // user's own statement
+  const [usePlaid, setUsePlaid] = useState(false);
+  const [sampleCsv, setSampleCsv] = useState<string | null>(null); // demo only
+  const inbox: "demo" | "gmail" | "none" = mode === "demo" ? "demo" : svc?.gmailConnected ? "gmail" : "none";
+  const bank: "demo" | "plaid" | "csv" | "none" = mode === "demo" ? (sampleCsv ? "csv" : "demo") : csv ? "csv" : usePlaid ? "plaid" : "none";
+  const csvText = mode === "demo" ? sampleCsv : csv?.text;
+  const liveEmpty = mode === "live" && inbox === "none" && bank === "none";
   const [cases, setCases] = useState<Case[]>([]);
   const [openCaseId, setOpenCaseId] = useState<string | null>(null);
   const [showCases, setShowCases] = useState(false);
@@ -87,10 +93,7 @@ export default function Dashboard() {
     try {
       setDecisions(JSON.parse(localStorage.getItem("subex.decisions.v1") || "{}"));
       const st = sessionStorage.getItem("subex.csv");
-      if (st) {
-        setCsv(JSON.parse(st));
-        setBank("csv");
-      }
+      if (st) setCsv(JSON.parse(st));
     } catch {
       /* storage unavailable */
     }
@@ -121,7 +124,7 @@ export default function Dashboard() {
     } catch {
       /* too big for session storage, keep in memory */
     }
-    setBank("csv");
+    setMode("live");
   }
 
   useEffect(() => {
@@ -129,25 +132,36 @@ export default function Dashboard() {
       .then((r) => r.json())
       .then((st: Svc) => {
         setSvc(st);
-        // real data first: once Gmail is connected, use it instead of the demo inbox
-        if (st.gmailConnected) setInbox("gmail");
+        // real data first: anything connected means live, no switching needed
+        let hasCsv = false;
+        try {
+          hasCsv = !!sessionStorage.getItem("subex.csv");
+        } catch {
+          /* ignore */
+        }
+        setMode(st.gmailConnected || hasCsv ? "live" : "demo");
       })
-      .catch(() => {});
+      .catch(() => setMode("demo"));
     const p = new URLSearchParams(location.search);
-    if (p.get("inbox") === "gmail") setInbox("gmail");
     const e = p.get("error");
     if (e) setErr(e === "gmail_not_configured" ? "Gmail is not configured on this deployment." : "Gmail connection was cancelled or failed.");
     if (p.toString()) history.replaceState(null, "", "/app");
   }, []);
 
   const run = useCallback(async () => {
+    if (!mode) return;
+    if (liveEmpty) {
+      setData(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setErr(null);
     setStep(0);
     clearInterval(timer.current);
     timer.current = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 520);
     try {
-      const r = await fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank, csv: bank === "csv" ? csv?.text : undefined }) });
+      const r = await fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank, csv: bank === "csv" ? csvText : undefined }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Something went wrong");
       setData(j);
@@ -158,7 +172,7 @@ export default function Dashboard() {
       clearInterval(timer.current);
       setLoading(false);
     }
-  }, [inbox, bank, csv]);
+  }, [mode, inbox, bank, csvText, liveEmpty]);
 
   useEffect(() => {
     run();
@@ -180,13 +194,15 @@ export default function Dashboard() {
     }
   }
 
+  const actionable = (st: Status) => ACTIONABLE.includes(st) && !(st === "ghost_charge" && inbox === "none");
+  const lab = (st: Status) => (st === "receipt_only" && bank === "none" ? "Inbox only" : st === "ghost_charge" && inbox === "none" ? "Recurring" : LABEL[st]);
   const items = data?.items || [];
   const emailsById = useMemo(() => new Map((data?.emails || []).map((e) => [e.email.id, e])), [data]);
-  const flagged = items.filter((i) => ACTIONABLE.includes(i.status) && i.status !== "missed_payment");
+  const flagged = items.filter((i) => actionable(i.status) && i.status !== "missed_payment");
   const fxCost = items
     .filter((i) => i.status === "matched" && i.gapPct && i.gapPct > 0 && i.charged && i.expected && i.charged.currency !== i.expected.currency)
     .reduce((s, i) => s + (i.monthlyNgn * i.gapPct!) / (1 + i.gapPct!), 0);
-  const shown = items.filter((i) => (filter === "all" ? true : filter === "flagged" ? ACTIONABLE.includes(i.status) : i.status === "matched"));
+  const shown = items.filter((i) => (filter === "all" ? true : filter === "flagged" ? actionable(i.status) : i.status === "matched"));
   const selected = items.find((i) => i.id === sel) || null;
   const skipped = (data?.emails || []).filter((e) => e.data.kind === "not_subscription");
 
@@ -198,33 +214,20 @@ export default function Dashboard() {
     .filter((x) => x.v > 0);
   const sum = byStatus.reduce((a, x) => a + x.v, 0) || 1;
 
+  const disconnectGmail = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setSvc((x) => x && { ...x, gmailConnected: false, gmailSend: false });
+  };
+
   const sources = (
     <div className="db-sources">
-      <div className="srcrow">
-        <span>Inbox</span>
-        <div className="seg2">
-          <button className={inbox === "demo" ? "on" : ""} onClick={() => setInbox("demo")}>Demo</button>
-          <button
-            className={inbox === "gmail" ? "on" : ""}
-            disabled={!svc?.google}
-            title={svc?.google ? "" : "Gmail not configured on this deployment"}
-            onClick={() => (svc?.gmailConnected ? setInbox("gmail") : (location.href = "/api/auth/google"))}
-          >
-            Gmail
-          </button>
-        </div>
-      </div>
-      <div className="srcrow">
-        <span>Card</span>
-        <div className="seg2">
-          <button className={bank === "demo" ? "on" : ""} onClick={() => setBank("demo")}>Demo</button>
-          <button className={bank === "csv" ? "on" : ""} onClick={() => (csv ? setBank("csv") : fileRef.current?.click())}>
-            Statement
-          </button>
-          <button className={bank === "plaid" ? "on" : ""} disabled={!svc?.plaid} title={svc?.plaid ? "" : "Plaid keys not set"} onClick={() => setBank("plaid")}>
-            Plaid
-          </button>
-        </div>
+      <div className="seg2 mode-seg">
+        <button className={mode === "live" ? "on" : ""} onClick={() => setMode("live")}>
+          <i className="live-dot" /> Live
+        </button>
+        <button className={mode === "demo" ? "on" : ""} onClick={() => setMode("demo")}>
+          Demo
+        </button>
       </div>
       <input
         ref={fileRef}
@@ -237,38 +240,56 @@ export default function Dashboard() {
           e.target.value = "";
         }}
       />
-      <div className="csv-row">
-        {bank === "csv" && csv ? (
-          <>
-            <span className="csv-name">{csv.name}</span>
-            <button className="linkish" onClick={() => fileRef.current?.click()}>Replace</button>
-          </>
-        ) : (
-          <>
-            <button className="linkish" onClick={() => fileRef.current?.click()}>Upload bank CSV</button>
-            <button
-              className="linkish"
-              onClick={async () => {
-                const t = await (await fetch("/samples/naira-card-statement.csv")).text();
-                loadCsv("sample-naira-statement.csv", t);
-              }}
-            >
-              Try a sample statement
-            </button>
-          </>
-        )}
-      </div>
-      {inbox === "gmail" && (
-        <button
-          className="linkish"
-          onClick={async () => {
-            await fetch("/api/auth/logout", { method: "POST" });
-            setSvc((s) => s && { ...s, gmailConnected: false });
-            setInbox("demo");
-          }}
-        >
-          Disconnect Gmail
-        </button>
+      {mode === "demo" ? (
+        <div className="src-note2">
+          Sample inbox and a sample naira card. Nothing here is yours.
+          <button
+            className="linkish"
+            onClick={async () => {
+              if (sampleCsv) return setSampleCsv(null);
+              setSampleCsv(await (await fetch("/samples/naira-card-statement.csv")).text());
+            }}
+          >
+            {sampleCsv ? "Use the sample card instead" : "Use the sample bank statement"}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="src-item">
+            <img src="/logos/gmail.svg" alt="" width={16} height={16} />
+            <span className="src-name">Gmail</span>
+            {svc?.gmailConnected ? (
+              <>
+                <em className="ok-tag">Connected</em>
+                <button className="linkish" onClick={disconnectGmail}>Disconnect</button>
+              </>
+            ) : svc?.google ? (
+              <button className="mini-btn2" onClick={() => (location.href = "/api/auth/google")}>Connect</button>
+            ) : (
+              <em className="off-tag">Not set up</em>
+            )}
+          </div>
+          <div className="src-item">
+            <span className="bank-ic">₦</span>
+            <span className="src-name">Statement</span>
+            {csv ? (
+              <>
+                <em className="ok-tag" title={csv.name}>Added</em>
+                <button className="linkish" onClick={() => fileRef.current?.click()}>Replace</button>
+              </>
+            ) : (
+              <button className="mini-btn2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+            )}
+          </div>
+          {svc?.plaid && !csv && (
+            <label className="src-item plaid-row">
+              <input type="checkbox" checked={usePlaid} onChange={(e) => setUsePlaid(e.target.checked)} />
+              <span className="src-name">Plaid sandbox</span>
+              <em className="off-tag">test bank</em>
+            </label>
+          )}
+          {csv && <small className="csv-name2">{csv.name}</small>}
+        </>
       )}
     </div>
   );
@@ -303,8 +324,9 @@ export default function Dashboard() {
         <div className="side-foot">
           <div className={"ai-badge" + (svc?.gemini ? " on" : "")}>
             <span className="spark" />
-            {svc?.gemini ? svc.gemini : "Rules fallback, no AI key"}
+            {svc?.gemini ? svc.gemini : svc?.geminiError ? "AI unavailable" : "Rules fallback, no AI key"}
           </div>
+          {svc?.geminiError && <small className="ai-err">{svc.geminiError}</small>}
           {data && (
             <small>
               1 USD = ₦{data.meta.fx.ngnPerUsd.toFixed(2)}
@@ -329,7 +351,11 @@ export default function Dashboard() {
           <div className="db-title">
             <h1>Subscription overview</h1>
             <span>
-              {data ? `${data.meta.inbox === "gmail" ? "Your Gmail" : "Demo inbox"} vs ${data.meta.bank === "plaid" ? "Plaid sandbox" : "demo naira card"}` : "Checking…"}
+              {mode === "demo"
+                ? "Demo data"
+                : liveEmpty
+                  ? "Connect your accounts to start"
+                  : `Live · ${[inbox === "gmail" ? "your Gmail" : null, bank === "csv" ? "your bank statement" : bank === "plaid" ? "Plaid sandbox (test bank)" : null].filter(Boolean).join(" + ")}`}
             </span>
           </div>
           <button className="btn-ghost" disabled={loading} onClick={run}>
@@ -339,7 +365,7 @@ export default function Dashboard() {
 
         <div className="mob-sources">{sources}</div>
 
-        {(loading || !data) && (
+        {(loading || !data) && !liveEmpty && (
           <div className="pipe2" aria-live="polite">
             {STEPS.map((s, i) => (
               <span key={s} className={i < step ? "done" : i === step && loading ? "live" : ""}>
@@ -350,6 +376,50 @@ export default function Dashboard() {
           </div>
         )}
 
+        {liveEmpty && (
+          <section className="onboard">
+            <span className="live-pill"><i className="live-dot" /> Live</span>
+            <h2>Audit your real subscriptions</h2>
+            <p>Connect Gmail for receipts, and add a bank statement for what actually left your account. Nothing is ever sent without you.</p>
+            <div className="ob-grid">
+              <div className="ob-card">
+                <img src="/logos/gmail.svg" alt="" width={26} height={26} />
+                <b>Gmail</b>
+                <small>Receipts, price changes, trials and failed payments as evidence.</small>
+                {svc?.google ? (
+                  <button className="btn-dark2" onClick={() => (location.href = "/api/auth/google")}>Connect Gmail</button>
+                ) : (
+                  <small className="off-tag">Not set up on this deployment</small>
+                )}
+              </div>
+              <div className="ob-card">
+                <span className="bank-ic big">₦</span>
+                <b>Bank statement</b>
+                <small>Export a CSV from your bank app or internet banking (last 3 to 6 months).</small>
+                <button className="btn-dark2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+              </div>
+            </div>
+            <button className="linkish" onClick={() => setMode("demo")}>Or explore with demo data</button>
+          </section>
+        )}
+        {mode === "live" && inbox === "gmail" && bank === "none" && (
+          <div className="note action">
+            <span>Showing your Gmail only. Add a bank statement so subEX can check what was actually charged.</span>
+            <button className="btn-dark2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+          </div>
+        )}
+        {mode === "live" && inbox === "none" && bank !== "none" && svc?.google && (
+          <div className="note action soft">
+            <span>Connect Gmail to add receipts and price emails as evidence.</span>
+            <button className="btn-ghost" onClick={() => (location.href = "/api/auth/google")}>Connect Gmail</button>
+          </div>
+        )}
+        {mode === "demo" && (
+          <div className="note action soft">
+            <span>You&apos;re looking at demo data.</span>
+            <button className="btn-ghost" onClick={() => setMode("live")}>Switch to live</button>
+          </div>
+        )}
         {err && <div className="note err">{err}</div>}
         {data?.meta.warnings.map((w) => (
           <div key={w} className="note">
@@ -372,14 +442,14 @@ export default function Dashboard() {
                 </div>
                 <div className="compo" aria-label="Monthly spend by verdict">
                   {byStatus.map((x, n) => (
-                    <span key={x.s} className={"seg t-" + TONE[x.s]} style={{ width: `${(x.v / sum) * 100}%`, animationDelay: `${n * 80}ms` }} title={`${LABEL[x.s]} ${money(x.v)}`} />
+                    <span key={x.s} className={"seg t-" + TONE[x.s]} style={{ width: `${(x.v / sum) * 100}%`, animationDelay: `${n * 80}ms` }} title={`${lab(x.s)} ${money(x.v)}`} />
                   ))}
                 </div>
                 <div className="legend">
                   {byStatus.map((x) => (
                     <span key={x.s}>
                       <i className={"t-" + TONE[x.s]} />
-                      {LABEL[x.s]} {money(x.v)}
+                      {lab(x.s)} {money(x.v)}
                     </span>
                   ))}
                 </div>
@@ -453,7 +523,7 @@ export default function Dashboard() {
                 <div className="chips">
                   {(["all", "flagged", "ok"] as const).map((f) => (
                     <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
-                      {f === "all" ? `All ${items.length}` : f === "flagged" ? `Needs attention ${items.filter((i) => ACTIONABLE.includes(i.status)).length}` : `All good ${items.filter((i) => i.status === "matched").length}`}
+                      {f === "all" ? `All ${items.length}` : f === "flagged" ? `Needs attention ${items.filter((i) => actionable(i.status)).length}` : `All good ${items.filter((i) => i.status === "matched").length}`}
                     </button>
                   ))}
                 </div>
@@ -496,7 +566,7 @@ export default function Dashboard() {
                     <span className="lt-verdict">
                       <span className={"pill t-" + TONE[it.status]}>
                         <i />
-                        {LABEL[it.status]}
+                        {lab(it.status)}
                       </span>
                       {(() => {
                         const cs = cases.find((c) => c.itemId === it.id && c.state !== "closed");
@@ -523,7 +593,7 @@ export default function Dashboard() {
               </details>
             )}
             <footer className="db-foot">
-              <span>Built by Favour Ndukwu. Demo data is synthetic and labelled in each detail view.</span>
+              <span>Built by Favour Ndukwu.{mode === "demo" ? " Demo data is synthetic and labelled in each detail view." : " Your data stays in your browser session; nothing is sent without your approval."}</span>
               <Link href="/testing">How it is tested →</Link>
             </footer>
           </>

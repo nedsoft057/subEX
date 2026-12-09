@@ -10,8 +10,8 @@ import { createSandboxItem, fetchStreams } from "./plaid";
 import { streamsFromStatement } from "./statement";
 
 export type RunOpts = {
-  inbox: "demo" | "gmail";
-  bank: "demo" | "plaid" | "csv";
+  inbox: "demo" | "gmail" | "none";
+  bank: "demo" | "plaid" | "csv" | "none";
   csv?: string;
   gmailToken?: string;
   plaidToken?: string;
@@ -23,23 +23,23 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
   const fx = await getFx();
   const tolerance = Number(process.env.FX_TOLERANCE || 0.06);
 
-  let emails: RawEmail[] = inbox as RawEmail[];
-  let inboxSrc: "demo" | "gmail" = "demo";
-  if (o.inbox === "gmail" && o.gmailToken) {
+  let emails: RawEmail[] = o.inbox === "demo" ? (inbox as RawEmail[]) : [];
+  let inboxSrc: "demo" | "gmail" | "none" = o.inbox === "demo" ? "demo" : "none";
+  if (o.inbox === "gmail") {
+    if (!o.gmailToken) throw new Error("GMAIL_AUTH");
     emails = await fetchReceipts(o.gmailToken);
     inboxSrc = "gmail";
     if (!emails.length) warnings.push("Gmail returned no receipt-like emails in the last 6 months.");
   }
 
-  let streams: BankStream[] = demoStreams(fx);
-  let bankSrc: "demo" | "plaid" | "csv" = "demo";
+  let streams: BankStream[] = o.bank === "demo" ? demoStreams(fx) : [];
+  let bankSrc: "demo" | "plaid" | "csv" | "none" = o.bank === "demo" ? "demo" : "none";
   let newPlaidToken: string | undefined;
   if (o.bank === "plaid") {
     const token = o.plaidToken || (newPlaidToken = await createSandboxItem());
     streams = await fetchStreams(token);
     bankSrc = "plaid";
-    if (inboxSrc === "demo")
-      warnings.push("Plaid sandbox merchants are synthetic US test data, so most will show as ghost charges against the demo inbox. Connect Gmail or use the demo card to see matches.");
+    warnings.push("Plaid is running in sandbox, so these charges are Plaid's synthetic test bank, not your account.");
   }
 
   let statement: { rows: number; skipped: number; vendorsBy: string } | undefined;
@@ -78,8 +78,8 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
       monthlyNgn,
       monthlyUsd: convert(monthlyNgn, "NGN", "USD", fx) ?? 0,
       active: items.filter((i) => i.monthlyNgn > 0).length,
-      flagged: items.filter((i) => ["price_hike", "ghost_charge", "trial_converted", "missed_payment"].includes(i.status)).length,
-      leakNgn: leakNgn(items, fx),
+      flagged: items.filter((i) => ["price_hike", "trial_converted", "missed_payment", ...(inboxSrc !== "none" ? ["ghost_charge"] : [])].includes(i.status)).length,
+      leakNgn: leakNgn(items, fx, inboxSrc !== "none"),
     },
     newPlaidToken,
   };
