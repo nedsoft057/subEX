@@ -55,7 +55,13 @@ Rules baseline: 14/26 emails fully correct, 7/9 engine verdicts correct. Run wit
 
 Next.js 14 (App Router, TypeScript) on Vercel · Gemini API (REST) · Gmail API (read-only OAuth) · Plaid sandbox (`/transactions/sync`, `/transactions/recurring/get`) · open.er-api.com for FX · no database (tokens live in httpOnly cookies).
 
-Pre-existing components: Next.js, React, the `plaid` SDK, Google fonts (Instrument Serif, Inter Tight, IBM Plex Mono). Everything in `lib/`, `app/`, `scripts/` and `data/` was written during the event.
+Pre-existing components: Next.js, React, the `plaid` SDK, Google fonts (Geist, Geist Mono, Instrument Serif), and brand logos from the open Iconify "logos", Simple Icons and Arcticons sets (saved in `public/logos`; each logo belongs to its brand). Everything in `lib/`, `app/`, `scripts/` and `data/` was written during the event.
+
+## Pages
+
+- `/` landing page with a live three-phone walkthrough (inbox, subEX, card) for each verdict
+- `/app` the dashboard: ledger, verdict breakdown, detail drawer with the AI's evidence, drafted fixes
+- `/testing` the eval results
 
 ## Run it
 
