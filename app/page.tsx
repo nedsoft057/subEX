@@ -183,7 +183,7 @@ const SCENES: Scn[] = [
   },
 ];
 
-const TICKER = ["Forgotten trials", "Silent price increases", "Unexplained charges", "Vendor identification", "Negotiation", "Cancellation", "Exchange-rate differences", "Upcoming renewals", "Naira and dollar", "You approve every send"];
+const TICKER = ["Subscription auditing", "Vendor identification", "AI negotiation", "Cancellation", "Forgotten trials", "Price increases", "Naira and dollar", "You approve every send"];
 
 function Status() {
   return (
@@ -361,8 +361,9 @@ function Stage() {
   return (
     <section className="stage-wrap" id="story">
       <div className="stage-head">
-        <div className="eyebrow">Here&apos;s where things get interesting</div>
-        <h2>One subscription. Two different stories.</h2>
+        <div className="eyebrow">Every decision needs a reason</div>
+        <h2>See what subEX found and why.</h2>
+        <p className="sec-sub">No invented customer history. No made-up discounts.</p>
       </div>
       <div className="tabs" role="tablist">
         {SCENES.map((x, n) => (
@@ -448,13 +449,13 @@ function AgentShow() {
     <section className="lp-sec agent-sec" id="agent">
       <div className="agent-grid">
         <div>
-          <div className="eyebrow">The part most trackers skip</div>
-          <h2>It doesn&apos;t just flag the charge. It handles the conversation.</h2>
+          <div className="eyebrow">Not just a draft generator</div>
+          <h2>It can follow the conversation, too.</h2>
           <ul className="ticks">
-            <li>Writes from real facts: how long you have paid, and the exact old and new price.</li>
-            <li>Reads every reply from support: an offer, a refusal, stalling, or done.</li>
-            <li>Plans the next move: accept, counter once, ask for the retention team, or cancel.</li>
-            <li>Never invents a discount, and never sends without your approval.</li>
+            <li>Recognises offers, refusals and requests for information.</li>
+            <li>Weighs every offer against what you pay now.</li>
+            <li>Knows when to accept, counter, wait, escalate or cancel.</li>
+            <li>Nothing goes out without your approval.</li>
           </ul>
           <Link href="/app" className="btn-dark sm">
             Try it on the demo statement
@@ -572,57 +573,6 @@ function Flow() {
   );
 }
 
-const CATCH = SCENES;
-
-function Catches() {
-  const [i, setI] = useState(0);
-  const s = CATCH[i];
-  return (
-    <section className="lp-sec catches" id="catches">
-      <div className="eyebrow">Money you might be overlooking</div>
-      <h2>It&apos;s the little charges that deserve a closer look</h2>
-      <div className="catch-grid">
-        <div className="acc">
-          {CATCH.map((x, n) => (
-            <button key={x.key} className={"acc-item" + (n === i ? " on" : "")} onClick={() => setI(n)}>
-              <span className="acc-title">
-                <Logo name={x.merchant} size={30} />
-                {x.catchTitle}
-                <span className={"dot t-" + x.verdict.tone} />
-              </span>
-              {n === i && (
-                <span className="acc-body">
-                  {x.catchBody}
-                  <span className="acc-cta">{x.catchCta} →</span>
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-        <div className="acc-panel">
-          <div className="draft-card" key={s.key}>
-            <div className="dc-top">
-              <span className="dc-from">
-                <Logo name={s.merchant} size={26} /> To {s.merchant} support
-              </span>
-              <span className={"stamp-mini t-" + s.verdict.tone}>{s.verdict.label}</span>
-            </div>
-            <b className="dc-subj">{s.draft.subject}</b>
-            <p className="dc-body">{s.draft.body}</p>
-            <div className="dc-btns">
-              <span className="b-dark">Copy</span>
-              <span className="b-light">Open in mail</span>
-            </div>
-            <small className="dc-note">
-              <img src="/logos/gemini.svg" alt="" width={12} height={12} /> Drafted by Gemini. Nothing is sent without you.
-            </small>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function useInView<T extends Element>() {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
@@ -654,7 +604,7 @@ export default function Landing() {
         </Link>
         <div className="nav-links">
           <a href="#how">How it works</a>
-          <a href="#catches">What it catches</a>
+          <a href="#agent">The agent</a>
           <a href="#testing">Testing</a>
         </div>
         <Link href="/app" className="nav-cta">
@@ -664,25 +614,22 @@ export default function Landing() {
 
       <header className="lp-hero">
         <div className="hero-badge">
-          <span className="live" /> A subscription auditor with an agent that negotiates
+          <span className="live" /> An AI subscription auditor that takes action
         </div>
         <h1>
-          Find the subscriptions you forgot.
+          Your subscriptions
           <br />
-          <span className="h1-soft">Fight the price increases you never agreed to.</span>
+          shouldn&apos;t manage you.
         </h1>
-        <p>subEX reads your bank statement, works out who every charge really is, and catches forgotten trials, silent price increases and charges you never signed up for. Then its agent writes to support, reads their replies and negotiates for you. You approve every message.</p>
+        <p className="hero-sub2">Find forgotten subscriptions. Cancel what you don&apos;t use. Negotiate what you keep.</p>
         <div className="hero-ctas">
           <Link href="/app" className="btn-dark">
-            Explore your subscriptions
+            Audit your subscriptions
           </Link>
           <a href="#agent" className="btn-light">
-            Watch the agent negotiate
+            Watch the agent in action
           </a>
         </div>
-        <small className="hero-small">
-          <em>Works with a statement export from your bank. Built with naira and dollar subscriptions in mind.</em>
-        </small>
       </header>
 
       <div className="ticker" aria-hidden>
@@ -693,24 +640,46 @@ export default function Landing() {
         </div>
       </div>
 
-      <Stage />
-
-      <AgentShow />
+      <section className="lp-sec" id="problem">
+        <Reveal>
+          <div className="eyebrow">Your money is leaving</div>
+          <h2>Do you know where it&apos;s going?</h2>
+        </Reveal>
+        <div className="probs">
+          {[
+            ["Showmax", "FLW*SHOWMAX NG", "₦3,200", "The show you stopped watching?", "Still charging."],
+            ["Canva", "CANVA* 04588-21 PRO", "₦21,163", "The tool you tried once?", "Still renewing."],
+            ["Adobe", "ADOBE *PHOTOGPHY PLAN", "₦17,636", "The one you actually use?", "Just went up."],
+          ].map(([v, line, amt, q, a], n) => (
+            <Reveal key={v} className="prob">
+              <div className="prob-line" style={{ animationDelay: `${n * 120}ms` }}>
+                <Logo name={v} size={28} />
+                <span className="mono">{line}</span>
+                <b className="mono">-{amt}</b>
+              </div>
+              <p>
+                {q} <b>{a}</b>
+              </p>
+            </Reveal>
+          ))}
+        </div>
+        <p className="sec-sub left">Your bank shows what was charged. Not what it was for, or what you can do about it.</p>
+      </section>
 
       <section className="lp-sec" id="how">
         <Reveal>
-          <div className="eyebrow">How it works</div>
+          <div className="eyebrow">Meet your AI subscription auditor</div>
           <h2>
-            From a messy statement
+            It finds the charges. Identifies the services.
             <br />
-            to a sorted subscription.
+            Helps you take action.
           </h2>
         </Reveal>
         <div className="cards4">
           <Reveal className="fcard">
             <span className="step-n">01</span>
-            <b>Bring your statement</b>
-            <p>Upload the CSV export from your bank, or connect a bank where Plaid is available. Add Gmail if you want receipts as evidence.</p>
+            <b>Bring your bank activity</b>
+            <p>Upload a statement or connect through Plaid.</p>
             <div className="illo illo-mail">
               <div className="row"><span>14/11 ADOBE *PHOTOGPHY</span><span>17,636</span></div>
               <div className="row"><span>11/11 PAYSTACK*MLTCH</span><span>19,000</span></div>
@@ -719,8 +688,8 @@ export default function Landing() {
           </Reveal>
           <Reveal className="fcard">
             <span className="step-n">02</span>
-            <b>AI works out who every charge is</b>
-            <p>Statement lines are cryptic. The AI strips processor prefixes, decodes abbreviations and separates subscriptions from transfers and one-off shopping.</p>
+            <b>Let AI investigate</b>
+            <p>It names the merchant behind every cryptic charge, and tells subscriptions from ordinary spending.</p>
             <div className="illo illo-vid">
               <span className="vid-raw">PAYSTACK*MLTCH 0291</span>
               <span className="fx-arrow"><i />AI</span>
@@ -729,8 +698,8 @@ export default function Landing() {
           </Reveal>
           <Reveal className="fcard">
             <span className="step-n">03</span>
-            <b>You decide: keep or cancel</b>
-            <p>subEX shows every subscription, what it costs, what changed and when it renews next. One tap tells the agent what you want.</p>
+            <b>Decide what stays</b>
+            <p>Keep it, and the agent negotiates. Let it go, and the agent helps you cancel.</p>
             <div className="illo illo-keep">
               <span className="keep-q"><Logo name="Adobe" size={22} /> Still using Adobe?</span>
               <span className="keep-btns"><i className="on">Yes, keep it</i><i>No, cancel</i></span>
@@ -738,8 +707,8 @@ export default function Landing() {
           </Reveal>
           <Reveal className="fcard">
             <span className="step-n">04</span>
-            <b>The agent takes it from there</b>
-            <p>It writes to support, reads each reply and plans the next move. Keep means negotiate, cancel means cancel. You approve every message before it goes.</p>
+            <b>Let the agent handle it</b>
+            <p>It writes to support, follows the replies and plans the next move. You approve every message.</p>
             <div className="illo illo-draft">
               <div className="mini-draft"><i /><i /><i className="short" /></div>
               <span className="mini-btn">Approve</span>
@@ -748,58 +717,68 @@ export default function Landing() {
         </div>
       </section>
 
-      <Catches />
-
-      <section className="lp-sec" id="tech">
-        <div className="tech-grid">
-          <Reveal>
-            <div className="eyebrow">Behind every verdict</div>
-            <h2>AI reads the context. The numbers do the talking.</h2>
-            <p className="lead">AI does the reading and the writing. A deterministic engine does the matching and the maths, so verdicts are repeatable.</p>
-            <ul className="ticks">
-              <li>Gemini identifies vendors from cryptic statement lines, and reads receipts, price notices, trial and payment emails as evidence.</li>
-              <li>A matching engine compares what was extracted against recurring card transactions.</li>
-              <li>Live FX conversion separates currency movement from actual price changes.</li>
-              <li>The agent reads support replies and plans the next move, using only facts subEX has verified.</li>
-              <li>Every verdict comes with an explanation you can inspect.</li>
-            </ul>
-            <p className="lead strong">No mysterious verdicts. You can see what subEX found and why.</p>
+      <section className="lp-sec" id="difference">
+        <Reveal>
+          <div className="eyebrow">Most tools stop at showing you the problem</div>
+          <h2>subEX helps you do something about it.</h2>
+        </Reveal>
+        <div className="diff">
+          <Reveal className="diff-card">
+            <small>For subscriptions you don&apos;t want</small>
+            <b>Forgot to cancel? Let&apos;s fix that.</b>
+            <p>The agent writes the cancellation request from what it found, and follows support until the charge stops.</p>
+            <div className="diff-demo">
+              <span className="dd-row"><Logo name="Canva" size={22} /> Canva Pro <i className="dd-tag red">Trial converted</i></span>
+              <span className="dd-msg">Please cancel now and refund the ₦21,163 charged after my trial ended.</span>
+            </div>
+            <Link href="/app" className="btn-light sm">See cancellation in action</Link>
           </Reveal>
+          <Reveal className="diff-card dark">
+            <small>For subscriptions you still use</small>
+            <b>Why accept a price increase without asking?</b>
+            <p>subEX builds the case from your real billing history and asks support for a better rate.</p>
+            <div className="diff-demo">
+              <span className="dd-row"><Logo name="Adobe" size={22} /> Adobe <i className="dd-tag">$9.99 → $12.93</i></span>
+              <span className="dd-msg">With Adobe since September. My plan was $9.99. Could you restore it, or share a loyalty offer?</span>
+            </div>
+            <a href="#agent" className="btn-white2 sm">Watch an AI negotiation</a>
+          </Reveal>
+        </div>
+      </section>
+
+      <AgentShow />
+
+      <Stage />
+
+      <section className="lp-sec" id="testing">
+        <div className="test-band">
+          <div>
+            <div className="eyebrow">We put the auditor to the test</div>
+            <h2>Because getting the merchant wrong changes everything.</h2>
+            <p className="lead">Every miss is shown, not hidden.</p>
+            <Link href="/testing" className="btn-dark sm">Explore the testing results</Link>
+          </div>
+          <div className="test-facts">
+            <Reveal className="tf"><b>20</b><span>labelled statement lines</span></Reveal>
+            <Reveal className="tf"><b>26</b><span>labelled emails</span></Reveal>
+            <Reveal className="tf"><b>6</b><span>verdicts, each explained</span></Reveal>
+            <Reveal className="tf"><b>0</b><span>messages sent without you</span></Reveal>
+          </div>
         </div>
         <Reveal>
           <Flow />
         </Reveal>
       </section>
 
-      <section className="lp-sec" id="testing">
-        <div className="test-band">
-          <div>
-            <div className="eyebrow">Built to be questioned</div>
-            <h2>We test the misses, too.</h2>
-            <p className="lead">
-              Subscription emails aren&apos;t always straightforward. Statement lines hide the merchant behind processor codes. Emails bundle purchases, include VAT or mention old prices. So subEX is scored against labelled cases for both, and every miss is shown.
-            </p>
-            <Link href="/testing" className="btn-dark sm">Explore the testing results</Link>
-          </div>
-          <div className="test-facts">
-            <Reveal className="tf"><b>26</b><span>labelled email cases</span></Reveal>
-            <Reveal className="tf"><b>20</b><span>labelled bank statement lines</span></Reveal>
-            <Reveal className="tf"><b>All</b><span>failed cases and known limits shown</span></Reveal>
-            <Reveal className="tf"><b>0</b><span>emails sent without your approval</span></Reveal>
-          </div>
-        </div>
-      </section>
-
       <section className="quote closing">
         <h2 className="close-h">
-          Your money leaves an account.
+          Stop paying for things you&apos;ve forgotten.
           <br />
-          It shouldn&apos;t leave you guessing.
+          Start doing something about them.
         </h2>
-        <p>See every subscription in one place, find the ones you forgot, and let the agent handle the awkward emails. Stop losing track of your money, and the savings follow.</p>
         <div className="hero-ctas">
-          <Link href="/app" className="btn-white2">Open subEX</Link>
-          <a href="https://github.com/nedsoft057/subEX" className="btn-outline">Explore the project on GitHub</a>
+          <Link href="/app" className="btn-white2">Audit your subscriptions</Link>
+          <a href="#agent" className="btn-outline">Watch subEX in action</a>
         </div>
       </section>
 
@@ -807,23 +786,17 @@ export default function Landing() {
         <div className="foot-top">
           <div className="foot-brand">
             <Wordmark invert />
-            <span>Your subscriptions, reconciled.</span>
+            <span>Find it. Understand it. Take action.</span>
           </div>
-          <div className="foot-cols">
-            <div>
-              <b>Product</b>
-              <Link href="/app">Dashboard</Link>
-              <a href="#how">How it works</a>
-              <a href="#catches">What it catches</a>
-            </div>
-            <div>
-              <b>Proof</b>
-              <Link href="/testing">Testing</Link>
-              <a href="https://github.com/nedsoft057/subEX">GitHub</a>
-            </div>
+          <div className="foot-links">
+            <Link href="/app">Overview</Link>
+            <a href="#how">How it works</a>
+            <a href="#agent">The agent</a>
+            <Link href="/testing">Testing</Link>
+            <a href="https://github.com/nedsoft057/subEX">GitHub</a>
           </div>
         </div>
-        <small>Built by Favour Ndukwu for AI OpenBuild 2026. Demo data is synthetic and labelled. Real integrations have their own availability and limitations.</small>
+        <small>Built by Favour Ndukwu for AI OpenBuild 2026. Demo data is synthetic and labelled.</small>
       </footer>
     </div>
   );
