@@ -47,6 +47,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
   }
 
   const extracted = await extractAll(emails);
+  let vendorErr: string | undefined;
   let statement: { rows: number; skipped: number; vendorsBy: string } | undefined;
   if (o.bank === "csv") {
     if (!o.csv) throw new Error("No statement uploaded");
@@ -54,16 +55,18 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
     streams = r.streams;
     bankSrc = "csv";
     statement = { rows: r.rows, skipped: r.skipped, vendorsBy: r.extractor };
-    if (r.vendorError) warnings.push(`Vendor identification fell back to rules: ${r.vendorError}`);
+    if (r.vendorError) vendorErr = r.vendorError;
     if (!streams.length) warnings.push("No recurring charges found in that statement.");
     if (r.stopped.length) warnings.push(`Hidden because the charges stopped before your statement ends: ${r.stopped.join(", ")}.`);
   }
 
   const used = new Set(extracted.map((e) => e.extractor));
   const failed = extracted.filter((e) => e.error);
+  if (vendorErr && !failed.length)
+    warnings.push(`Gemini was ${/limit|429/i.test(vendorErr) ? "at its free-tier limit" : "busy"}, so a few statement merchants were named by the basic rules. Tap Run again in a minute to retry them with AI.`);
   if (failed.length)
     warnings.push(
-      `Gemini was ${/busy|503/i.test(failed[0].error || "") ? "busy" : /limit|429/i.test(failed[0].error || "") ? "at its free-tier limit" : "unavailable"}, so ${failed.length} of ${extracted.length} emails were read by the basic rules and may be less accurate. Tap Run again in a minute to retry them with AI.`,
+      `Gemini was ${/busy|503/i.test(failed[0].error || "") ? "busy" : /limit|429/i.test(failed[0].error || "") ? "at its free-tier limit" : "unavailable"}, so ${failed.length} of ${extracted.length} emails${vendorErr ? " and some statement merchants" : ""} were read by the basic rules and may be less accurate. Tap Run again in a minute to retry them with AI.`,
     );
 
   const items = reconcile(extracted, streams, fx, tolerance, o.today);

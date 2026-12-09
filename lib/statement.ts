@@ -143,7 +143,9 @@ export async function streamsFromStatement(csv: string): Promise<{ streams: Bank
   const worth = (d: string) =>
     !/(nip trf|trf to|trf frm|transfer|cash wdl|atm|stamp duty|vat on|sms alert|salary|reversal|airtime|vtu|mobile data|auto-?save|owealth|withdrawal|payout|ussd|refunded)/i.test(d) &&
     ((counts.get(key(d)) || 0) >= 2 || /(\*|\.com|\.io|subscr|premium|plus|\bpro\b|bill|membership|monthly)/i.test(d));
-  const forAi = [...new Set(rows.map((r) => r.description).filter(worth))].slice(0, 400);
+  // the rules already settle known brands, stores, transfers and POS: don't spend AI quota on them
+  const settled = (d: string) => { if (storeOf(d)) return true; const v = identifyWithRules(d); return v.category === "transfer" || v.confidence >= 0.7; };
+  const forAi = [...new Set(rows.map((r) => r.description).filter((d) => worth(d) && !settled(d)))].slice(0, 120);
   const { ids, error } = await identifyVendors(forAi);
   for (const r of rows) if (!ids.has(r.description)) ids.set(r.description, identifyWithRules(r.description));
   const groups = new Map<string, Row[]>();

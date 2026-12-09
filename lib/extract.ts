@@ -124,7 +124,12 @@ export function extractWithRules(e: RawEmail): Extracted {
 
   const fromName = e.from.replace(/<.*>/, "").replace(/["']/g, "").trim();
   const domain = (e.from.match(/@([a-z0-9.-]+)/i)?.[1] || "").split(".").slice(-2, -1)[0] || null;
-  const vendor = fromName || domain;
+  let vendor = fromName || domain;
+  // a Google Play or Apple receipt is for the app inside it, not the store
+  if (/google play|googleplay|apple|itunes/i.test(e.from)) {
+    const app = text.match(/\b(ChatGPT|Claude|Spotify|YouTube Premium|YouTube|Netflix|Canva|Duolingo|Telegram Premium|Snapchat\+?|CapCut|Notion|Grok|Gemini|Perplexity|Tinder|Bumble|Audiomack|Boomplay|Showmax|Truecaller|X Premium)\b/i)?.[1];
+    if (app) vendor = app.replace(/^youtube$/i, "YouTube Premium");
+  }
 
   const dates = findDates(text);
   return {

@@ -61,7 +61,7 @@ const KNOWN: [RegExp, string, boolean][] = [
   [/anthropic|claude\.ai/i, "Claude", true],
 ];
 // prepaid meters and betting wallets repeat but are not plans you cancel
-const NOT_MERCHANT = /(electricity|prepaid|kwh|bet9ja|sportybet|1xbet|nip trf|transfer|trf to|trf frm|cash wdl|atm wd|stamp duty|vat on|sms alert|salary|reversal|charges?\b|airtime|mobile data|auto-?save|owealth|withdrawal|payout|ussd|refunded|cashback|interest earned|opay card payment \| opay \|)/i;
+const NOT_MERCHANT = /(card payment \| (monie ?point|moniepoint|palmpay|pos)\b|\bpos (purchase|payment|trf)|third-party merchant order|sporty|electricity|prepaid|kwh|bet9ja|sportybet|1xbet|nip trf|transfer|trf to|trf frm|cash wdl|atm wd|stamp duty|vat on|sms alert|salary|reversal|charges?\b|airtime|mobile data|auto-?save|owealth|withdrawal|payout|ussd|refunded|cashback|interest earned|opay card payment \| opay \|)/i;
 
 export function identifyWithRules(descriptor: string): VendorId {
   if (NOT_MERCHANT.test(descriptor)) return { descriptor, vendor: null, category: "transfer", likelySubscription: false, why: "Looks like a transfer or bank charge", confidence: 0.5, by: "rules" };

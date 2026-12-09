@@ -144,7 +144,11 @@ export function reconcile(
     }
 
     const s = streams[m.s];
-    if (s.store) {
+    if (s.store && vendorScore(g.name, s.store) >= MATCH_THRESHOLD) {
+      // the receipt only names the store too; keep the price label so rows stay distinct
+      base.name = s.vendor || s.store;
+      reasons.unshift(`A ${s.store} email has the same price as this ${s.store} charge. Open it to see which app it is.`);
+    } else if (s.store) {
       base.name = `${g.name} via ${s.store}`;
       reasons.unshift(`The statement only says "${s.store}". The ${g.name} receipt price lines up with this ${s.store} charge, so this is ${g.name} billed through ${s.store}.`);
     } else reasons.unshift(`Inbox "${g.name}" matched bank line "${s.merchant}"${s.vendor ? ` (identified as ${s.vendor})` : ""}, vendor score ${m.score}/100.`);
