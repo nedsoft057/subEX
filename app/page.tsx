@@ -349,7 +349,7 @@ function AppPhone({ s, idx }: { s: Scn; idx: number }) {
   );
 }
 
-function Stage() {
+function Stage({ hero = false }: { hero?: boolean }) {
   const [i, setI] = useState(0);
   const [auto, setAuto] = useState(true);
   useEffect(() => {
@@ -359,12 +359,14 @@ function Stage() {
   }, [auto]);
   const s = SCENES[i];
   return (
-    <section className="stage-wrap" id="story">
-      <div className="stage-head">
-        <div className="eyebrow">Every decision needs a reason</div>
-        <h2>See what subEX found and why.</h2>
-        <p className="sec-sub">No invented customer history. No made-up discounts.</p>
-      </div>
+    <section className={"stage-wrap" + (hero ? " in-hero" : "")} id="story">
+      {!hero && (
+        <div className="stage-head">
+          <div className="eyebrow">Every decision needs a reason</div>
+          <h2>See what subEX found and why.</h2>
+          <p className="sec-sub">No invented customer history. No made-up discounts.</p>
+        </div>
+      )}
       <div className="tabs" role="tablist">
         {SCENES.map((x, n) => (
           <button
@@ -410,7 +412,7 @@ function Stage() {
         <div className="story-line"><span className="sl-tag card">Card</span>{s.story[1]}</div>
         <div className={"story-line verdict-line t-" + s.verdict.tone}><span className="sl-tag sx">subEX</span>{s.story[2]}</div>
       </div>
-      <p className="stage-cap">Watch subEX compare the receipt with the actual charge and explain where things don&apos;t add up. Tap the middle phone to open the dashboard.</p>
+      <p className="stage-cap">Tap the middle phone to open the dashboard.</p>
     </section>
   );
 }
@@ -632,6 +634,8 @@ export default function Landing() {
         </div>
       </header>
 
+      <Stage hero />
+
       <div className="ticker" aria-hidden>
         <div className="ticker-track">
           {[...TICKER, ...TICKER].map((t, n) => (
@@ -747,8 +751,6 @@ export default function Landing() {
       </section>
 
       <AgentShow />
-
-      <Stage />
 
       <section className="lp-sec" id="testing">
         <div className="test-band">

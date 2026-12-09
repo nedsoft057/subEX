@@ -712,3 +712,7 @@ table.t th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
 .test-band { margin-bottom: 14px; }
 .lp-hero { max-width: 1100px; }
 .lp-hero h1 { font-size: clamp(42px, 7.4vw, 84px); }
+.lp-hero { padding-bottom: 8px; }
+.stage-wrap.in-hero { padding-top: 26px; }
+.stage-wrap.in-hero + .ticker { margin-top: 56px; }
+.lp-hero { padding-top: 64px; }
