@@ -1,0 +1,106 @@
+import type { RawEmail } from "./types";
+
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+export const GMAIL_QUERY =
+  'newer_than:6m (category:purchases OR subject:(receipt OR invoice OR subscription OR "payment declined" OR "payment failed" OR "free trial" OR "price"))';
+
+export function googleReady() {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
+
+export function redirectUri(origin: string) {
+  return process.env.GOOGLE_REDIRECT_URI || `${origin}/api/auth/google/callback`;
+}
+
+export function authUrl(origin: string, state: string) {
+  const p = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID!,
+    redirect_uri: redirectUri(origin),
+    response_type: "code",
+    scope: GMAIL_SCOPE,
+    access_type: "online",
+    prompt: "consent",
+    state,
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
+}
+
+export async function exchangeCode(code: string, origin: string) {
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      redirect_uri: redirectUri(origin),
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!res.ok) throw new Error(`token exchange ${res.status}`);
+  return (await res.json()) as { access_token: string; expires_in: number };
+}
+
+type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[] };
+
+function b64(data: string) {
+  return Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+}
+
+function htmlToText(html: string) {
+  return html
+    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|tr|li|h\d)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#8358;|&#x20a6;/gi, "₦")
+    .replace(/&#36;/g, "$")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n+/g, "\n")
+    .trim();
+}
+
+function bodyOf(p: Part): { plain: string; html: string } {
+  let plain = "";
+  let html = "";
+  const walk = (x: Part) => {
+    if (x.mimeType === "text/plain" && x.body?.data) plain += b64(x.body.data);
+    else if (x.mimeType === "text/html" && x.body?.data) html += b64(x.body.data);
+    x.parts?.forEach(walk);
+  };
+  walk(p);
+  return { plain, html };
+}
+
+export async function fetchReceipts(token: string, max = 30): Promise<RawEmail[]> {
+  const h = { authorization: `Bearer ${token}` };
+  const list = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${max}&q=${encodeURIComponent(GMAIL_QUERY)}`,
+    { headers: h },
+  );
+  if (list.status === 401) throw new Error("GMAIL_AUTH");
+  if (!list.ok) throw new Error(`gmail list ${list.status}`);
+  const { messages = [] } = (await list.json()) as { messages?: { id: string }[] };
+
+  const out: RawEmail[] = [];
+  for (const m of messages) {
+    const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=full`, { headers: h });
+    if (!r.ok) continue;
+    const msg = (await r.json()) as { id: string; internalDate: string; payload: Part & { headers: { name: string; value: string }[] } };
+    const hdr = (n: string) => msg.payload.headers.find((x) => x.name.toLowerCase() === n)?.value || "";
+    const { plain, html } = bodyOf(msg.payload);
+    // HTML is usually the richer copy for receipts; plain text is often a stub.
+    const body = html ? htmlToText(html) : plain;
+    out.push({
+      id: msg.id,
+      from: hdr("from"),
+      subject: hdr("subject"),
+      date: new Date(Number(msg.internalDate)).toISOString().slice(0, 10),
+      body: body.slice(0, 8000),
+    });
+  }
+  return out;
+}

@@ -1,0 +1,563 @@
+[
+  {
+    "id": "d01",
+    "tag": "demo",
+    "email": {
+      "id": "d01",
+      "from": "Netflix <info@account.netflix.com>",
+      "subject": "Your Netflix payment receipt",
+      "date": "2026-12-02",
+      "body": "Hi Favour,\n\nThanks for staying with Netflix. We received your payment.\n\nPlan: Standard\nAmount paid: ₦7,000\nPayment date: 2 December 2026\nPayment method: Verve •••• 4417\nNext billing date: 2 January 2027\n\nQuestions? Visit the Help Center.\nThe Netflix Team"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Netflix",
+      "amount": 7000,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": "2026-12-02",
+      "next_date": "2027-01-02"
+    }
+  },
+  {
+    "id": "d02",
+    "tag": "demo",
+    "email": {
+      "id": "d02",
+      "from": "Spotify <no-reply@spotify.com>",
+      "subject": "An update to your Premium price",
+      "date": "2026-11-01",
+      "body": "Hi Favour,\n\nYour Premium Individual plan is currently ₦1,600/month. To keep bringing you the best music and podcasts, we're updating our prices.\n\nFrom 1 December 2026, your price will be ₦1,900/month. You don't need to do anything. If you'd rather not continue, you can cancel anytime in your account page.\n\nThe Spotify Team"
+    },
+    "expected": {
+      "kind": "price_change",
+      "vendor": "Spotify",
+      "amount": 1900,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": null,
+      "next_date": "2026-12-01"
+    }
+  },
+  {
+    "id": "d03",
+    "tag": "demo",
+    "email": {
+      "id": "d03",
+      "from": "Spotify <no-reply@spotify.com>",
+      "subject": "Your Spotify Premium receipt",
+      "date": "2026-11-05",
+      "body": "Receipt\n\nPremium Individual\nBilling period: 5 Nov 2026 - 4 Dec 2026\nTotal ₦1,600\nCharged to Mastercard ending 4417 on 5 Nov 2026.\n\nThanks for being Premium."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Spotify",
+      "amount": 1600,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": "2026-11-05",
+      "next_date": null
+    }
+  },
+  {
+    "id": "d04",
+    "tag": "demo",
+    "email": {
+      "id": "d04",
+      "from": "OpenAI <noreply@tm.openai.com>",
+      "subject": "Your ChatGPT Plus receipt #2931-8841",
+      "date": "2026-12-08",
+      "body": "Receipt from OpenAI, LLC\nReceipt #2931-8841\nDate paid: December 8, 2026\n\nChatGPT Plus Subscription  Dec 8, 2026 - Jan 8, 2027\nQty 1\n\nSubtotal $20.00\nVAT - Nigeria (7.5%) $1.50\nTotal $21.50\nAmount paid $21.50\n\nPayment method: Mastercard - 4417"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "ChatGPT",
+      "amount": 21.5,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": "2026-12-08",
+      "next_date": "2027-01-08",
+      "vendor_alts": [
+        "OpenAI",
+        "ChatGPT Plus"
+      ]
+    }
+  },
+  {
+    "id": "d05",
+    "tag": "demo",
+    "email": {
+      "id": "d05",
+      "from": "Adobe <mail@mail.adobe.com>",
+      "subject": "Your Adobe invoice is ready",
+      "date": "2026-10-14",
+      "body": "Hi Favour,\n\nThank you for your payment. Here are the details of your subscription.\n\nCreative Cloud Photography plan (20GB)\nBilling cycle: Monthly\nOrder date: Oct 14, 2026\nTotal: US$9.99\n\nYour next payment will be on Nov 14, 2026.\n\nAdobe Systems Software Ireland Ltd"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Adobe",
+      "amount": 9.99,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": "2026-10-14",
+      "next_date": "2026-11-14",
+      "vendor_alts": [
+        "Adobe Creative Cloud"
+      ]
+    }
+  },
+  {
+    "id": "d06",
+    "tag": "demo",
+    "email": {
+      "id": "d06",
+      "from": "Canva <no-reply@canva.com>",
+      "subject": "Welcome to your Canva Pro free trial",
+      "date": "2026-10-21",
+      "body": "You're all set!\n\nYour 30-day free trial of Canva Pro has started. Enjoy premium templates, Magic Studio and Brand Kit.\n\nYour trial ends on November 20, 2026. After that, you'll be charged $14.99 per month unless you cancel before your trial ends.\n\nHappy designing,\nThe Canva Team"
+    },
+    "expected": {
+      "kind": "trial_started",
+      "vendor": "Canva",
+      "amount": 14.99,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": null,
+      "next_date": "2026-11-20",
+      "vendor_alts": [
+        "Canva Pro"
+      ]
+    }
+  },
+  {
+    "id": "d07",
+    "tag": "demo",
+    "email": {
+      "id": "d07",
+      "from": "Notion <team@makenotion.com>",
+      "subject": "Receipt for your Notion Plus plan",
+      "date": "2026-11-03",
+      "body": "Notion Labs, Inc.\nReceipt\n\nPlus plan, monthly, 1 member\nAmount: $10.00\nPaid on November 3, 2026\n\nThanks for using Notion."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Notion",
+      "amount": 10,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": "2026-11-03",
+      "next_date": null
+    }
+  },
+  {
+    "id": "d08",
+    "tag": "demo",
+    "email": {
+      "id": "d08",
+      "from": "Notion <team@makenotion.com>",
+      "subject": "Action needed: your payment was declined",
+      "date": "2026-12-03",
+      "body": "Hi Favour,\n\nWe couldn't process your payment of $10.00 for Notion Plus on December 3, 2026. Your bank declined the charge.\n\nPlease update your payment method within 14 days to keep your Plus features. After that your workspace will move to the Free plan.\n\nUpdate payment method\n\nThe Notion team"
+    },
+    "expected": {
+      "kind": "payment_failed",
+      "vendor": "Notion",
+      "amount": 10,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": "2026-12-03",
+      "next_date": null
+    }
+  },
+  {
+    "id": "d09",
+    "tag": "demo",
+    "email": {
+      "id": "d09",
+      "from": "Medium <noreply@medium.com>",
+      "subject": "Your Medium membership receipt",
+      "date": "2026-11-28",
+      "body": "Thanks for being a Medium member.\n\nMembership: Monthly\nAmount: $5.00\nDate: Nov 28, 2026\nPaid with PayPal (f***@gmail.com)\n\nYour membership renews on Dec 28, 2026."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Medium",
+      "amount": 5,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": "2026-11-28",
+      "next_date": "2026-12-28"
+    }
+  },
+  {
+    "id": "d10",
+    "tag": "demo",
+    "email": {
+      "id": "d10",
+      "from": "Jumia <order@jumia.com.ng>",
+      "subject": "Your Jumia order receipt #318845521",
+      "date": "2026-11-29",
+      "body": "Thank you for shopping on Jumia!\n\nOrder #318845521 (Black Friday)\n1 x Oraimo FreePods 4 Wireless Earbuds  ₦28,500\n1 x Oraimo 20000mAh Power Bank  ₦16,800\nDelivery: ₦0\nTotal: ₦45,300\n\nPaid with card ending 4417. Your order will be delivered to Calabar in 3-5 days."
+    },
+    "expected": {
+      "kind": "not_subscription",
+      "vendor": "Jumia",
+      "amount": null,
+      "currency": null,
+      "cycle": "unknown",
+      "charge_date": null,
+      "next_date": null
+    }
+  },
+  {
+    "id": "d11",
+    "tag": "demo",
+    "email": {
+      "id": "d11",
+      "from": "Udemy <students@e.udemy.com>",
+      "subject": "Last chance: courses from $9.99",
+      "date": "2026-12-01",
+      "body": "Cyber Monday ends tonight.\n\nTop courses from $9.99. Learn Python, design and more. Sale ends December 1, 2026 at 11:59pm PT.\n\nShop now"
+    },
+    "expected": {
+      "kind": "not_subscription",
+      "vendor": "Udemy",
+      "amount": null,
+      "currency": null,
+      "cycle": "unknown",
+      "charge_date": null,
+      "next_date": null
+    }
+  },
+  {
+    "id": "d12",
+    "tag": "demo",
+    "email": {
+      "id": "d12",
+      "from": "Netflix <info@account.netflix.com>",
+      "subject": "Your Netflix payment receipt",
+      "date": "2026-11-02",
+      "body": "Hi Favour,\n\nWe received your payment.\n\nPlan: Standard\nAmount paid: ₦7,000\nPayment date: 2 November 2026\nNext billing date: 2 December 2026\n\nThe Netflix Team"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Netflix",
+      "amount": 7000,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": "2026-11-02",
+      "next_date": "2026-12-02"
+    }
+  },
+  {
+    "id": "e13",
+    "tag": "processor hides vendor",
+    "email": {
+      "id": "e13",
+      "from": "Paystack <receipts@paystack.com>",
+      "subject": "Receipt from MultiChoice Nigeria",
+      "date": "2026-11-10",
+      "body": "Hi Favour,\n\nYou paid ₦19,000 to MultiChoice Nigeria.\n\nDescription: DStv Compact - monthly subscription\nSmartcard: 70******21\nReference: T918273645\nDate: 10 Nov 2026\n\nPowered by Paystack"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "DStv",
+      "amount": 19000,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": "2026-11-10",
+      "next_date": null,
+      "vendor_alts": [
+        "MultiChoice",
+        "DStv Compact",
+        "MultiChoice Nigeria"
+      ]
+    }
+  },
+  {
+    "id": "e14",
+    "tag": "app store bundle",
+    "email": {
+      "id": "e14",
+      "from": "Apple <no_reply@email.apple.com>",
+      "subject": "Your receipt from Apple.",
+      "date": "2026-11-12",
+      "body": "Receipt\nAPPLE ACCOUNT f***@gmail.com\nDATE 12 Nov 2026\nORDER ID MXK2L9QP4\n\niCloud+\niCloud+ with 50 GB (Monthly)\nRenews 12 Dec 2026\n₦1,500.00\n\nSubtotal ₦1,395.35\nVAT charged at 7.5% ₦104.65\nTOTAL ₦1,500.00"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "iCloud+",
+      "amount": 1500,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": "2026-11-12",
+      "next_date": "2026-12-12",
+      "vendor_alts": [
+        "Apple",
+        "iCloud"
+      ]
+    }
+  },
+  {
+    "id": "e15",
+    "tag": "yearly",
+    "email": {
+      "id": "e15",
+      "from": "Namecheap <support@namecheap.com>",
+      "subject": "Order Summary - Auto-Renewal",
+      "date": "2026-09-03",
+      "body": "Your auto-renewal was processed.\n\nORDER #183746102\ndefi-crier.xyz  Domain Registration  1 Year  $13.98\nICANN fee $0.20\nTOTAL $14.18\n\nThis domain will renew again on Sep 3, 2027."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Namecheap",
+      "amount": 14.18,
+      "currency": "USD",
+      "cycle": "yearly",
+      "charge_date": "2026-09-03",
+      "next_date": "2027-09-03"
+    }
+  },
+  {
+    "id": "e16",
+    "tag": "GBP",
+    "email": {
+      "id": "e16",
+      "from": "The Economist <subscriptions@economist.com>",
+      "subject": "Your payment confirmation",
+      "date": "2026-11-19",
+      "body": "Thank you for your payment.\n\nSubscription: Digital, monthly\nAmount taken: £19.00\nDate: 19 November 2026\nYour next payment of £19.00 will be taken on 19 December 2026."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "The Economist",
+      "amount": 19,
+      "currency": "GBP",
+      "cycle": "monthly",
+      "charge_date": "2026-11-19",
+      "next_date": "2026-12-19",
+      "vendor_alts": [
+        "Economist"
+      ]
+    }
+  },
+  {
+    "id": "e17",
+    "tag": "EUR",
+    "email": {
+      "id": "e17",
+      "from": "Proton <noreply@proton.me>",
+      "subject": "Proton invoice",
+      "date": "2026-11-22",
+      "body": "Invoice #2026-1182\nMail Plus - monthly\nAmount: 4.99 €\nPaid: 2026-11-22 by card\nNext renewal 2026-12-22"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Proton",
+      "amount": 4.99,
+      "currency": "EUR",
+      "cycle": "monthly",
+      "charge_date": "2026-11-22",
+      "next_date": "2026-12-22",
+      "vendor_alts": [
+        "Proton Mail",
+        "Proton Mail Plus"
+      ]
+    }
+  },
+  {
+    "id": "e18",
+    "tag": "refund",
+    "email": {
+      "id": "e18",
+      "from": "Spotify <no-reply@spotify.com>",
+      "subject": "We've issued your refund",
+      "date": "2026-12-06",
+      "body": "Hi Favour,\n\nWe've refunded ₦1,900 to your Mastercard ending 4417 for your Premium subscription payment on 5 Dec 2026. It can take 5-10 business days to appear.\n\nThe Spotify Team"
+    },
+    "expected": {
+      "kind": "not_subscription",
+      "vendor": "Spotify",
+      "amount": null,
+      "currency": null,
+      "cycle": "unknown",
+      "charge_date": null,
+      "next_date": null
+    }
+  },
+  {
+    "id": "e19",
+    "tag": "shipping",
+    "email": {
+      "id": "e19",
+      "from": "Amazon.com <shipment-tracking@amazon.com>",
+      "subject": "Your package has shipped",
+      "date": "2026-11-30",
+      "body": "Your order of Anker USB-C Charger has shipped. Order total $25.99. Arriving Dec 14 via DHL."
+    },
+    "expected": {
+      "kind": "not_subscription",
+      "vendor": "Amazon",
+      "amount": null,
+      "currency": null,
+      "cycle": "unknown",
+      "charge_date": null,
+      "next_date": null
+    }
+  },
+  {
+    "id": "e20",
+    "tag": "weekly",
+    "email": {
+      "id": "e20",
+      "from": "Bolt <receipts@bolt.eu>",
+      "subject": "Your Bolt Plus receipt",
+      "date": "2026-12-07",
+      "body": "Bolt Plus\nWeekly plan renewed\nTotal charged: ₦1,200\nDate: 7 Dec 2026\nNext renewal: 14 Dec 2026\nSave on every ride this week."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Bolt",
+      "amount": 1200,
+      "currency": "NGN",
+      "cycle": "weekly",
+      "charge_date": "2026-12-07",
+      "next_date": "2026-12-14",
+      "vendor_alts": [
+        "Bolt Plus"
+      ]
+    }
+  },
+  {
+    "id": "e21",
+    "tag": "forwarded",
+    "email": {
+      "id": "e21",
+      "from": "Favour Ndukwu <nedsoft057@gmail.com>",
+      "subject": "Fwd: Your receipt from Figma",
+      "date": "2026-11-15",
+      "body": "---------- Forwarded message ---------\nFrom: Figma <billing@figma.com>\nDate: Sat, Nov 15, 2026\nSubject: Your receipt from Figma\n\nFigma, Inc.\nProfessional plan (1 seat), billed monthly\nAmount paid: $16.00\nDate paid: Nov 15, 2026"
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Figma",
+      "amount": 16,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": "2026-11-15",
+      "next_date": null
+    }
+  },
+  {
+    "id": "e22",
+    "tag": "price change wording",
+    "email": {
+      "id": "e22",
+      "from": "YouTube <noreply-purchases@youtube.com>",
+      "subject": "Changes to your YouTube Premium membership",
+      "date": "2026-12-01",
+      "body": "Hi Favour,\n\nWe're writing to let you know that the price of your YouTube Premium Individual membership will increase from NGN 1,100/month to NGN 1,500/month, starting with your first billing date on or after January 15, 2027.\n\nThanks for being a member."
+    },
+    "expected": {
+      "kind": "price_change",
+      "vendor": "YouTube Premium",
+      "amount": 1500,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": null,
+      "next_date": "2027-01-15",
+      "vendor_alts": [
+        "YouTube"
+      ]
+    }
+  },
+  {
+    "id": "e23",
+    "tag": "trial reminder",
+    "email": {
+      "id": "e23",
+      "from": "Grammarly <info@send.grammarly.com>",
+      "subject": "Your free trial ends in 3 days",
+      "date": "2026-12-09",
+      "body": "Your Grammarly Pro free trial ends on December 12, 2026. On that date your card will be charged $30.00 for your monthly subscription unless you cancel."
+    },
+    "expected": {
+      "kind": "trial_started",
+      "vendor": "Grammarly",
+      "amount": 30,
+      "currency": "USD",
+      "cycle": "monthly",
+      "charge_date": null,
+      "next_date": "2026-12-12",
+      "vendor_alts": [
+        "Grammarly Pro"
+      ]
+    }
+  },
+  {
+    "id": "e24",
+    "tag": "failed renewal",
+    "email": {
+      "id": "e24",
+      "from": "Apple <no_reply@email.apple.com>",
+      "subject": "There's a problem with your subscription",
+      "date": "2026-12-04",
+      "body": "We couldn't renew your Apple Music subscription (₦1,100/month) because your payment method was declined on 4 Dec 2026. Update your payment information to keep listening."
+    },
+    "expected": {
+      "kind": "payment_failed",
+      "vendor": "Apple Music",
+      "amount": 1100,
+      "currency": "NGN",
+      "cycle": "monthly",
+      "charge_date": "2026-12-04",
+      "next_date": null,
+      "vendor_alts": [
+        "Apple"
+      ]
+    }
+  },
+  {
+    "id": "e25",
+    "tag": "discount trap",
+    "email": {
+      "id": "e25",
+      "from": "Canva <no-reply@canva.com>",
+      "subject": "Your Canva Pro yearly invoice",
+      "date": "2026-08-02",
+      "body": "Invoice\nCanva Pro (yearly)\nPrice $119.99\nDiscount (25% off) -$30.00\nTotal $89.99\nPaid Aug 2, 2026. Renews Aug 2, 2027."
+    },
+    "expected": {
+      "kind": "receipt",
+      "vendor": "Canva",
+      "amount": 89.99,
+      "currency": "USD",
+      "cycle": "yearly",
+      "charge_date": "2026-08-02",
+      "next_date": "2027-08-02",
+      "vendor_alts": [
+        "Canva Pro"
+      ]
+    }
+  },
+  {
+    "id": "e26",
+    "tag": "marketing from a real vendor",
+    "email": {
+      "id": "e26",
+      "from": "Netflix <info@mailer.netflix.com>",
+      "subject": "New on Netflix this week",
+      "date": "2026-12-05",
+      "body": "Hi Favour, here's what's new: 3 new series and a documentary. Your Standard plan includes all of it. Watch now."
+    },
+    "expected": {
+      "kind": "not_subscription",
+      "vendor": "Netflix",
+      "amount": null,
+      "currency": null,
+      "cycle": "unknown",
+      "charge_date": null,
+      "next_date": null
+    }
+  }
+]

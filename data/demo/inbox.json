@@ -1,0 +1,86 @@
+[
+  {
+    "id": "d01",
+    "from": "Netflix <info@account.netflix.com>",
+    "subject": "Your Netflix payment receipt",
+    "date": "2026-12-02",
+    "body": "Hi Favour,\n\nThanks for staying with Netflix. We received your payment.\n\nPlan: Standard\nAmount paid: ₦7,000\nPayment date: 2 December 2026\nPayment method: Verve •••• 4417\nNext billing date: 2 January 2027\n\nQuestions? Visit the Help Center.\nThe Netflix Team"
+  },
+  {
+    "id": "d02",
+    "from": "Spotify <no-reply@spotify.com>",
+    "subject": "An update to your Premium price",
+    "date": "2026-11-01",
+    "body": "Hi Favour,\n\nYour Premium Individual plan is currently ₦1,600/month. To keep bringing you the best music and podcasts, we're updating our prices.\n\nFrom 1 December 2026, your price will be ₦1,900/month. You don't need to do anything. If you'd rather not continue, you can cancel anytime in your account page.\n\nThe Spotify Team"
+  },
+  {
+    "id": "d03",
+    "from": "Spotify <no-reply@spotify.com>",
+    "subject": "Your Spotify Premium receipt",
+    "date": "2026-11-05",
+    "body": "Receipt\n\nPremium Individual\nBilling period: 5 Nov 2026 - 4 Dec 2026\nTotal ₦1,600\nCharged to Mastercard ending 4417 on 5 Nov 2026.\n\nThanks for being Premium."
+  },
+  {
+    "id": "d04",
+    "from": "OpenAI <noreply@tm.openai.com>",
+    "subject": "Your ChatGPT Plus receipt #2931-8841",
+    "date": "2026-12-08",
+    "body": "Receipt from OpenAI, LLC\nReceipt #2931-8841\nDate paid: December 8, 2026\n\nChatGPT Plus Subscription  Dec 8, 2026 - Jan 8, 2027\nQty 1\n\nSubtotal $20.00\nVAT - Nigeria (7.5%) $1.50\nTotal $21.50\nAmount paid $21.50\n\nPayment method: Mastercard - 4417"
+  },
+  {
+    "id": "d05",
+    "from": "Adobe <mail@mail.adobe.com>",
+    "subject": "Your Adobe invoice is ready",
+    "date": "2026-10-14",
+    "body": "Hi Favour,\n\nThank you for your payment. Here are the details of your subscription.\n\nCreative Cloud Photography plan (20GB)\nBilling cycle: Monthly\nOrder date: Oct 14, 2026\nTotal: US$9.99\n\nYour next payment will be on Nov 14, 2026.\n\nAdobe Systems Software Ireland Ltd"
+  },
+  {
+    "id": "d06",
+    "from": "Canva <no-reply@canva.com>",
+    "subject": "Welcome to your Canva Pro free trial",
+    "date": "2026-10-21",
+    "body": "You're all set!\n\nYour 30-day free trial of Canva Pro has started. Enjoy premium templates, Magic Studio and Brand Kit.\n\nYour trial ends on November 20, 2026. After that, you'll be charged $14.99 per month unless you cancel before your trial ends.\n\nHappy designing,\nThe Canva Team"
+  },
+  {
+    "id": "d07",
+    "from": "Notion <team@makenotion.com>",
+    "subject": "Receipt for your Notion Plus plan",
+    "date": "2026-11-03",
+    "body": "Notion Labs, Inc.\nReceipt\n\nPlus plan, monthly, 1 member\nAmount: $10.00\nPaid on November 3, 2026\n\nThanks for using Notion."
+  },
+  {
+    "id": "d08",
+    "from": "Notion <team@makenotion.com>",
+    "subject": "Action needed: your payment was declined",
+    "date": "2026-12-03",
+    "body": "Hi Favour,\n\nWe couldn't process your payment of $10.00 for Notion Plus on December 3, 2026. Your bank declined the charge.\n\nPlease update your payment method within 14 days to keep your Plus features. After that your workspace will move to the Free plan.\n\nUpdate payment method\n\nThe Notion team"
+  },
+  {
+    "id": "d09",
+    "from": "Medium <noreply@medium.com>",
+    "subject": "Your Medium membership receipt",
+    "date": "2026-11-28",
+    "body": "Thanks for being a Medium member.\n\nMembership: Monthly\nAmount: $5.00\nDate: Nov 28, 2026\nPaid with PayPal (f***@gmail.com)\n\nYour membership renews on Dec 28, 2026."
+  },
+  {
+    "id": "d10",
+    "from": "Jumia <order@jumia.com.ng>",
+    "subject": "Your Jumia order receipt #318845521",
+    "date": "2026-11-29",
+    "body": "Thank you for shopping on Jumia!\n\nOrder #318845521 (Black Friday)\n1 x Oraimo FreePods 4 Wireless Earbuds  ₦28,500\n1 x Oraimo 20000mAh Power Bank  ₦16,800\nDelivery: ₦0\nTotal: ₦45,300\n\nPaid with card ending 4417. Your order will be delivered to Calabar in 3-5 days."
+  },
+  {
+    "id": "d11",
+    "from": "Udemy <students@e.udemy.com>",
+    "subject": "Last chance: courses from $9.99",
+    "date": "2026-12-01",
+    "body": "Cyber Monday ends tonight.\n\nTop courses from $9.99. Learn Python, design and more. Sale ends December 1, 2026 at 11:59pm PT.\n\nShop now"
+  },
+  {
+    "id": "d12",
+    "from": "Netflix <info@account.netflix.com>",
+    "subject": "Your Netflix payment receipt",
+    "date": "2026-11-02",
+    "body": "Hi Favour,\n\nWe received your payment.\n\nPlan: Standard\nAmount paid: ₦7,000\nPayment date: 2 November 2026\nNext billing date: 2 December 2026\n\nThe Netflix Team"
+  }
+]

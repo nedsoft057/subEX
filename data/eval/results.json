@@ -1,0 +1,1031 @@
+{
+  "ranAt": "2026-12-09T05:55:03.907Z",
+  "cases": 26,
+  "rules": {
+    "extractor": "rules",
+    "model": null,
+    "n": 26,
+    "fullyCorrect": 14,
+    "field": {
+      "kind": 0.8461538461538461,
+      "vendor": 0.9230769230769231,
+      "amount": 0.7692307692307693,
+      "currency": 0.8076923076923077,
+      "cycle": 0.7692307692307693
+    },
+    "avgMs": 0,
+    "endToEnd": {
+      "correct": 7,
+      "total": 9,
+      "verdicts": [
+        {
+          "name": "OpenAI",
+          "status": "price_hike",
+          "expected": "matched",
+          "ok": false
+        },
+        {
+          "name": "Adobe",
+          "status": "price_hike",
+          "expected": "price_hike",
+          "ok": true
+        },
+        {
+          "name": "Spotify",
+          "status": "price_hike",
+          "expected": "matched",
+          "ok": false
+        },
+        {
+          "name": "Canva",
+          "status": "trial_converted",
+          "expected": "trial_converted",
+          "ok": true
+        },
+        {
+          "name": "APPLE.COM/BILL",
+          "status": "ghost_charge",
+          "expected": "ghost_charge",
+          "ok": true
+        },
+        {
+          "name": "SHOWMAX NG",
+          "status": "ghost_charge",
+          "expected": "ghost_charge",
+          "ok": true
+        },
+        {
+          "name": "Notion",
+          "status": "missed_payment",
+          "expected": "missed_payment",
+          "ok": true
+        },
+        {
+          "name": "Medium",
+          "status": "receipt_only",
+          "expected": "receipt_only",
+          "ok": true
+        },
+        {
+          "name": "Netflix",
+          "status": "matched",
+          "expected": "matched",
+          "ok": true
+        }
+      ]
+    },
+    "rows": [
+      {
+        "id": "d01",
+        "tag": "demo",
+        "subject": "Your Netflix payment receipt",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Netflix",
+          "amount": 7000,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-12-02",
+          "next_date": "2027-01-02"
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Netflix",
+          "plan": null,
+          "amount": 7000,
+          "currency": "NGN",
+          "cycle": "unknown",
+          "charge_date": "2026-12-02",
+          "next_date": "2027-01-02",
+          "evidence": "₦7,000",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": false
+        },
+        "allOk": false,
+        "ms": 1
+      },
+      {
+        "id": "d02",
+        "tag": "demo",
+        "subject": "An update to your Premium price",
+        "expected": {
+          "kind": "price_change",
+          "vendor": "Spotify",
+          "amount": 1900,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": "2026-12-01"
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Spotify",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "₦1,600",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": false,
+          "vendor": true,
+          "amount": false,
+          "currency": false,
+          "cycle": true
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "d03",
+        "tag": "demo",
+        "subject": "Your Spotify Premium receipt",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Spotify",
+          "amount": 1600,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-11-05",
+          "next_date": null
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Spotify",
+          "plan": null,
+          "amount": 1600,
+          "currency": "NGN",
+          "cycle": "unknown",
+          "charge_date": "2026-11-05",
+          "next_date": "2026-12-04",
+          "evidence": "₦1,600",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": false
+        },
+        "allOk": false,
+        "ms": 1
+      },
+      {
+        "id": "d04",
+        "tag": "demo",
+        "subject": "Your ChatGPT Plus receipt #2931-8841",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "ChatGPT",
+          "amount": 21.5,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-12-08",
+          "next_date": "2027-01-08",
+          "vendor_alts": [
+            "OpenAI",
+            "ChatGPT Plus"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "OpenAI",
+          "plan": null,
+          "amount": 20,
+          "currency": "USD",
+          "cycle": "unknown",
+          "charge_date": "2026-12-08",
+          "next_date": "2026-12-08",
+          "evidence": "$20.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": false,
+          "currency": true,
+          "cycle": false
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "d05",
+        "tag": "demo",
+        "subject": "Your Adobe invoice is ready",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Adobe",
+          "amount": 9.99,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-10-14",
+          "next_date": "2026-11-14",
+          "vendor_alts": [
+            "Adobe Creative Cloud"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Adobe",
+          "plan": null,
+          "amount": 9.99,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-10-14",
+          "next_date": "2026-11-14",
+          "evidence": "$9.99",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "d06",
+        "tag": "demo",
+        "subject": "Welcome to your Canva Pro free trial",
+        "expected": {
+          "kind": "trial_started",
+          "vendor": "Canva",
+          "amount": 14.99,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": "2026-11-20",
+          "vendor_alts": [
+            "Canva Pro"
+          ]
+        },
+        "got": {
+          "kind": "trial_started",
+          "vendor": "Canva",
+          "plan": null,
+          "amount": 14.99,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": "2026-11-20",
+          "evidence": "$14.99",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "d07",
+        "tag": "demo",
+        "subject": "Receipt for your Notion Plus plan",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Notion",
+          "amount": 10,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-11-03",
+          "next_date": null
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Notion",
+          "plan": null,
+          "amount": 10,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-11-03",
+          "next_date": null,
+          "evidence": "$10.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "d08",
+        "tag": "demo",
+        "subject": "Action needed: your payment was declined",
+        "expected": {
+          "kind": "payment_failed",
+          "vendor": "Notion",
+          "amount": 10,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-12-03",
+          "next_date": null
+        },
+        "got": {
+          "kind": "payment_failed",
+          "vendor": "Notion",
+          "plan": null,
+          "amount": 10,
+          "currency": "USD",
+          "cycle": "unknown",
+          "charge_date": "2026-12-03",
+          "next_date": null,
+          "evidence": "$10.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": false
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "d09",
+        "tag": "demo",
+        "subject": "Your Medium membership receipt",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Medium",
+          "amount": 5,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-11-28",
+          "next_date": "2026-12-28"
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Medium",
+          "plan": null,
+          "amount": 5,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-11-28",
+          "next_date": "2026-12-28",
+          "evidence": "$5.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "d10",
+        "tag": "demo",
+        "subject": "Your Jumia order receipt #318845521",
+        "expected": {
+          "kind": "not_subscription",
+          "vendor": "Jumia",
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Jumia",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "₦28,500",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "d11",
+        "tag": "demo",
+        "subject": "Last chance: courses from $9.99",
+        "expected": {
+          "kind": "not_subscription",
+          "vendor": "Udemy",
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Udemy",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "$9.99",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "d12",
+        "tag": "demo",
+        "subject": "Your Netflix payment receipt",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Netflix",
+          "amount": 7000,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-11-02",
+          "next_date": "2026-12-02"
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Netflix",
+          "plan": null,
+          "amount": 7000,
+          "currency": "NGN",
+          "cycle": "unknown",
+          "charge_date": "2026-11-02",
+          "next_date": "2026-12-02",
+          "evidence": "₦7,000",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": false
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "e13",
+        "tag": "processor hides vendor",
+        "subject": "Receipt from MultiChoice Nigeria",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "DStv",
+          "amount": 19000,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-11-10",
+          "next_date": null,
+          "vendor_alts": [
+            "MultiChoice",
+            "DStv Compact",
+            "MultiChoice Nigeria"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Paystack",
+          "plan": null,
+          "amount": 19000,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-11-10",
+          "next_date": null,
+          "evidence": "₦19,000",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": false,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "e14",
+        "tag": "app store bundle",
+        "subject": "Your receipt from Apple.",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "iCloud+",
+          "amount": 1500,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-11-12",
+          "next_date": "2026-12-12",
+          "vendor_alts": [
+            "Apple",
+            "iCloud"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Apple",
+          "plan": null,
+          "amount": 1500,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-11-12",
+          "next_date": "2026-12-12",
+          "evidence": "₦1,500.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e15",
+        "tag": "yearly",
+        "subject": "Order Summary - Auto-Renewal",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Namecheap",
+          "amount": 14.18,
+          "currency": "USD",
+          "cycle": "yearly",
+          "charge_date": "2026-09-03",
+          "next_date": "2027-09-03"
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Namecheap",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "$13.98",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": false,
+          "vendor": true,
+          "amount": false,
+          "currency": false,
+          "cycle": false
+        },
+        "allOk": false,
+        "ms": 1
+      },
+      {
+        "id": "e16",
+        "tag": "GBP",
+        "subject": "Your payment confirmation",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "The Economist",
+          "amount": 19,
+          "currency": "GBP",
+          "cycle": "monthly",
+          "charge_date": "2026-11-19",
+          "next_date": "2026-12-19",
+          "vendor_alts": [
+            "Economist"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "The Economist",
+          "plan": null,
+          "amount": 19,
+          "currency": "GBP",
+          "cycle": "monthly",
+          "charge_date": "2026-11-19",
+          "next_date": "2026-12-19",
+          "evidence": "£19.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e17",
+        "tag": "EUR",
+        "subject": "Proton invoice",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Proton",
+          "amount": 4.99,
+          "currency": "EUR",
+          "cycle": "monthly",
+          "charge_date": "2026-11-22",
+          "next_date": "2026-12-22",
+          "vendor_alts": [
+            "Proton Mail",
+            "Proton Mail Plus"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Proton",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "monthly",
+          "charge_date": "2026-11-22",
+          "next_date": "2026-12-22",
+          "evidence": null,
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": false,
+          "currency": false,
+          "cycle": true
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "e18",
+        "tag": "refund",
+        "subject": "We've issued your refund",
+        "expected": {
+          "kind": "not_subscription",
+          "vendor": "Spotify",
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Spotify",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "₦1,900",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e19",
+        "tag": "shipping",
+        "subject": "Your package has shipped",
+        "expected": {
+          "kind": "not_subscription",
+          "vendor": "Amazon",
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Amazon.com",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "$25.99",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e20",
+        "tag": "weekly",
+        "subject": "Your Bolt Plus receipt",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Bolt",
+          "amount": 1200,
+          "currency": "NGN",
+          "cycle": "weekly",
+          "charge_date": "2026-12-07",
+          "next_date": "2026-12-14",
+          "vendor_alts": [
+            "Bolt Plus"
+          ]
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Bolt",
+          "plan": null,
+          "amount": 1200,
+          "currency": "NGN",
+          "cycle": "weekly",
+          "charge_date": "2026-12-07",
+          "next_date": "2026-12-14",
+          "evidence": "₦1,200",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e21",
+        "tag": "forwarded",
+        "subject": "Fwd: Your receipt from Figma",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Figma",
+          "amount": 16,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-11-15",
+          "next_date": null
+        },
+        "got": {
+          "kind": "receipt",
+          "vendor": "Favour Ndukwu",
+          "plan": null,
+          "amount": 16,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": "2026-11-15",
+          "next_date": "2026-11-15",
+          "evidence": "$16.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": false,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "e22",
+        "tag": "price change wording",
+        "subject": "Changes to your YouTube Premium membership",
+        "expected": {
+          "kind": "price_change",
+          "vendor": "YouTube Premium",
+          "amount": 1500,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": "2027-01-15",
+          "vendor_alts": [
+            "YouTube"
+          ]
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "YouTube",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": "NGN 1,100",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": false,
+          "vendor": true,
+          "amount": false,
+          "currency": false,
+          "cycle": true
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "e23",
+        "tag": "trial reminder",
+        "subject": "Your free trial ends in 3 days",
+        "expected": {
+          "kind": "trial_started",
+          "vendor": "Grammarly",
+          "amount": 30,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": "2026-12-12",
+          "vendor_alts": [
+            "Grammarly Pro"
+          ]
+        },
+        "got": {
+          "kind": "trial_started",
+          "vendor": "Grammarly",
+          "plan": null,
+          "amount": 30,
+          "currency": "USD",
+          "cycle": "monthly",
+          "charge_date": null,
+          "next_date": "2026-12-12",
+          "evidence": "$30.00",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e24",
+        "tag": "failed renewal",
+        "subject": "There's a problem with your subscription",
+        "expected": {
+          "kind": "payment_failed",
+          "vendor": "Apple Music",
+          "amount": 1100,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-12-04",
+          "next_date": null,
+          "vendor_alts": [
+            "Apple"
+          ]
+        },
+        "got": {
+          "kind": "payment_failed",
+          "vendor": "Apple",
+          "plan": null,
+          "amount": 1100,
+          "currency": "NGN",
+          "cycle": "monthly",
+          "charge_date": "2026-12-04",
+          "next_date": null,
+          "evidence": "₦1,100",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      },
+      {
+        "id": "e25",
+        "tag": "discount trap",
+        "subject": "Your Canva Pro yearly invoice",
+        "expected": {
+          "kind": "receipt",
+          "vendor": "Canva",
+          "amount": 89.99,
+          "currency": "USD",
+          "cycle": "yearly",
+          "charge_date": "2026-08-02",
+          "next_date": "2027-08-02",
+          "vendor_alts": [
+            "Canva Pro"
+          ]
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Canva",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "yearly",
+          "charge_date": null,
+          "next_date": "2027-08-02",
+          "evidence": "$119.99",
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": false,
+          "vendor": true,
+          "amount": false,
+          "currency": false,
+          "cycle": true
+        },
+        "allOk": false,
+        "ms": 0
+      },
+      {
+        "id": "e26",
+        "tag": "marketing from a real vendor",
+        "subject": "New on Netflix this week",
+        "expected": {
+          "kind": "not_subscription",
+          "vendor": "Netflix",
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null
+        },
+        "got": {
+          "kind": "not_subscription",
+          "vendor": "Netflix",
+          "plan": null,
+          "amount": null,
+          "currency": null,
+          "cycle": "unknown",
+          "charge_date": null,
+          "next_date": null,
+          "evidence": null,
+          "confidence": 0.4
+        },
+        "score": {
+          "kind": true,
+          "vendor": true,
+          "amount": true,
+          "currency": true,
+          "cycle": true
+        },
+        "allOk": true,
+        "ms": 0
+      }
+    ]
+  }
+}
