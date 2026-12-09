@@ -94,7 +94,10 @@ export default function Dashboard() {
     try {
       setDecisions(JSON.parse(localStorage.getItem("subex.decisions.v1") || "{}"));
       const st = sessionStorage.getItem("subex.csv");
-      if (st) setCsv(JSON.parse(st));
+      const v = st ? JSON.parse(st) : null;
+      // an older version stored PDFs as raw text; drop that so the PDF gets read properly
+      if (v && /^%PDF/.test(v.text || "")) sessionStorage.removeItem("subex.csv");
+      else if (v) setCsv(v);
     } catch {
       /* storage unavailable */
     }
@@ -237,7 +240,9 @@ export default function Dashboard() {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
-          if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return loadCsv(f.name, await f.text());
+          const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
+          const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf" || String.fromCharCode(...head) === "%PDF-";
+          if (!isPdf) return loadCsv(f.name, await f.text());
           // PDFs are read here in the browser, so a 100 page statement never gets uploaded
           setErr(null);
           setReading("Reading your statement…");

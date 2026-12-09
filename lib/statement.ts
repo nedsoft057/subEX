@@ -42,6 +42,7 @@ const num = (s: string) => {
 };
 
 export function parseStatement(csv: string): { rows: Row[]; skipped: number; refunds: Row[] } {
+  if (/^%PDF/.test(csv)) throw new Error("That statement was saved before PDF support. Tap Replace and pick the PDF again.");
   const lines = csv.split(/\r?\n/).filter((l) => l.trim());
   // header = first line that names a date and a description-ish column
   const hIdx = lines.findIndex((l) => /date/i.test(l) && /(narration|description|details|remarks|particulars)/i.test(l));
