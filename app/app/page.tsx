@@ -29,6 +29,15 @@ const TONE: Record<Status, string> = {
   receipt_only: "grey",
 };
 const ACTIONABLE: Status[] = ["price_hike", "trial_converted", "ghost_charge", "missed_payment"];
+// Only these are worth an email to the company: money you can win back or stop.
+const EMAILABLE: Status[] = ["price_hike", "trial_converted", "ghost_charge"];
+
+// App store billing is managed in the store, not by emailing the app maker.
+function storeFor(name: string) {
+  if (/google play/i.test(name)) return { name: "Google Play", manage: "https://play.google.com/store/account/subscriptions", refund: "https://support.google.com/googleplay/workflow/9813244" };
+  if (/\bapple\b|app store|itunes/i.test(name)) return { name: "the App Store", manage: "https://apps.apple.com/account/subscriptions", refund: "https://reportaproblem.apple.com" };
+  return null;
+}
 
 // One plain sentence per subscription: what is going on, in words a person uses.
 function story(it: Reconciled, hasBank: boolean, hasInbox: boolean): string {
@@ -247,6 +256,8 @@ export default function Dashboard() {
   const items = data?.items || [];
   const emailsById = useMemo(() => new Map((data?.emails || []).map((e) => [e.email.id, e])), [data]);
   const flagged = items.filter((i) => actionable(i.status));
+  const emailable = items.filter((i) => EMAILABLE.includes(i.status) && !storeFor(i.name) && !(i.status === "ghost_charge" && inbox === "none"));
+  const fixes = flagged.filter((i) => !emailable.includes(i));
   const shown = items.filter((i) => (filter === "all" ? true : filter === "flagged" ? actionable(i.status) : i.status === "matched"));
   const selected = items.find((i) => i.id === sel) || null;
 
@@ -375,8 +386,8 @@ export default function Dashboard() {
           <a className="on">
             <i className="ic ic-ledger" /> Overview
           </a>
-          <button onClick={() => flagged.length && draft(flagged)} disabled={!flagged.length}>
-            <i className="ic ic-draft" /> Drafts <span className="count">{flagged.length || ""}</span>
+          <button onClick={() => emailable.length && draft(emailable)} disabled={!emailable.length}>
+            <i className="ic ic-draft" /> Drafts <span className="count">{emailable.length || ""}</span>
           </button>
           <button onClick={() => setShowCases(true)}>
             <i className="ic ic-agent" /> Agent <span className="count agent">{cases.filter((c) => c.state !== "closed" && c.state !== "resolved").length || ""}</span>
@@ -512,11 +523,26 @@ export default function Dashboard() {
               </div>
               <div className="hc-right">
                 <div className="hc-action">
-                  <b>{flagged.length} subscriptions need attention</b>
-                  <p>subEX can prepare the negotiation, cancellation and refund emails with the exact numbers. You review and send them.</p>
-                  <button className="btn-white" disabled={!flagged.length || drafting} onClick={() => draft(flagged)}>
-                    {drafting ? "Preparing…" : "Prepare all emails"}
-                  </button>
+                  {emailable.length ? (
+                    <>
+                      <b>{emailable.length} worth writing to the company about</b>
+                      <p>Price increases, charges with no receipt and trials that turned paid. subEX writes the email with your exact numbers; you review and send.</p>
+                      <button className="btn-white" disabled={drafting} onClick={() => draft(emailable)}>
+                        {drafting ? "Writing…" : `Write ${emailable.length === 1 ? "the email" : `${emailable.length} emails`}`}
+                      </button>
+                    </>
+                  ) : fixes.length ? (
+                    <>
+                      <b>{fixes.length} need a quick fix, no emails needed</b>
+                      <p>Failed payments and app store charges are sorted in the app or store itself. Open one to see where.</p>
+                      <button className="btn-white" onClick={() => setFilter("flagged")}>Show me</button>
+                    </>
+                  ) : (
+                    <>
+                      <b>Nothing needs you right now</b>
+                      <p>Every subscription matches what you expected to pay.</p>
+                    </>
+                  )}
                 </div>
               </div>
             </section>
@@ -857,7 +883,39 @@ function Drawer({
           </>
         )}
 
-        {(it.charged || it.status === "receipt_only") && it.status !== "missed_payment" && (
+        {(() => {
+          const st = storeFor(it.name);
+          if (it.status === "missed_payment")
+            return (
+              <div className="agent-box">
+                <h4>Fix it, or let it end</h4>
+                <p className="agent-plan">No email needed. If you still use {it.name}, update your card{st ? ` in ${st.name}` : " in its billing settings"}. If you meant to stop, do nothing and it ends on its own.</p>
+                <div className="fix-row">
+                  {st ? (
+                    <a className="btn-dark2" href={st.manage} target="_blank" rel="noreferrer">Fix payment</a>
+                  ) : it.domain ? (
+                    <a className="btn-dark2" href={`https://${it.domain}`} target="_blank" rel="noreferrer">Open {it.domain}</a>
+                  ) : null}
+                  <button className={"btn-ghost" + (decision === "cancel" ? " on" : "")} onClick={() => onDecide("cancel")}>
+                    {decision === "cancel" ? "Marked as ending" : "Let it end"}
+                  </button>
+                </div>
+              </div>
+            );
+          if (st && it.status !== "matched" && it.status !== "receipt_only")
+            return (
+              <div className="agent-box">
+                <h4>Handled in {st.name}</h4>
+                <p className="agent-plan">{st.name} bills this, so cancelling and refunds happen there, not by emailing the app. Cancel from your subscriptions list; if you never meant to pay, ask {st.name} for a refund.</p>
+                <div className="fix-row">
+                  <a className="btn-dark2" href={st.manage} target="_blank" rel="noreferrer">Manage subscription</a>
+                  <a className="btn-ghost" href={st.refund} target="_blank" rel="noreferrer">Request a refund</a>
+                </div>
+              </div>
+            );
+          return null;
+        })()}
+        {(it.charged || it.status === "receipt_only") && it.status !== "missed_payment" && !(storeFor(it.name) && it.status !== "matched" && it.status !== "receipt_only") && (
           <div className="agent-box">
             <h4>Hand it to the agent</h4>
             {existing ? (
@@ -900,11 +958,6 @@ function Drawer({
               </>
             )}
           </div>
-        )}
-        {it.status === "missed_payment" && (
-          <button className="btn-dark2 wide" onClick={onDraft}>
-            How to fix it
-          </button>
         )}
       </aside>
     </>

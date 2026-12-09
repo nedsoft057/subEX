@@ -774,3 +774,5 @@ table.t th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
 .skel-hero { height: 200px; border-radius: 26px !important; }
 .skel-row { height: 64px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+.fix-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.fix-row a { display: inline-flex; align-items: center; text-decoration: none; }
