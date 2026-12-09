@@ -8,7 +8,7 @@ Subscription creep is quiet: a trial that turns into a monthly charge, a plan th
 
 subEX is a subscription auditor with an agent:
 
-1. **Bring your statement.** Upload the CSV export from your bank (or use Plaid where it's available). Gmail is optional and adds receipts as evidence.
+1. **Bring your statement.** Upload the PDF or CSV statement from your bank app (or use Plaid where it's available). PDFs are read in your browser, so a 100 page statement never leaves your device whole. Gmail is optional and adds receipts as evidence.
 2. **AI works out who every charge is.** Gemini decodes descriptors like `PAYSTACK*MLTCH 0291` (DStv) or `SQSP* INV29381` (Squarespace), separates subscriptions from transfers and one-off shopping, and subEX finds the recurring ones.
 3. **See and decide.** The dashboard shows every subscription, what changed, what renews next, and a verdict with the evidence behind it. One tap: still using it, or cancel.
 4. **The agent takes it from there.** Keep means negotiate: it writes to support with your real tenure and the exact old and new price, asks for your old price or a loyalty offer, reads each reply (offer, refusal, stalling, done) and plans the next move. Cancel means cancel, with a refund request for converted trials and unrecognised charges. It never invents a discount, and **you approve every message** before it goes out (sent from your Gmail, or copied).

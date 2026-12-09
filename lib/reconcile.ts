@@ -53,8 +53,18 @@ export function reconcile(
     streams.forEach((s, si) => {
       const names = [g.name, ...g.emails.map((e) => e.email.from)];
       const targets = [s.merchant, ...(s.vendor ? [s.vendor] : [])];
-      const score = Math.max(...names.flatMap((n) => targets.map((t) => vendorScore(n, t))));
+      // a store's name (or its receipt sender) says nothing about which app a store line is
+      const score = s.store ? 0 : Math.max(...names.flatMap((n) => targets.map((t) => vendorScore(n, t))));
       if (score >= MATCH_THRESHOLD) pairs.push({ g: gi, s: si, score });
+      else if (s.store) {
+        // app store line: match the app by price, since the statement only says "Google Play"
+        const priced = latest(g.emails.filter((e) => e.data.amount != null));
+        const ngn = priced ? convert(priced.data.amount!, priced.data.currency || "USD", "NGN", fx) : null;
+        if (ngn && s.txns.some((t) => Math.abs(t.amount - ngn) / ngn <= 0.06)) {
+          const viaStore = g.emails.some((e) => new RegExp(s.store!.split(" ")[0], "i").test(e.email.from + " " + e.email.subject));
+          pairs.push({ g: gi, s: si, score: viaStore ? 90 : 86 });
+        }
+      }
     }),
   );
   pairs.sort((a, b) => b.score - a.score);
@@ -134,7 +144,10 @@ export function reconcile(
     }
 
     const s = streams[m.s];
-    reasons.unshift(`Inbox "${g.name}" matched bank line "${s.merchant}"${s.vendor ? ` (identified as ${s.vendor})` : ""}, vendor score ${m.score}/100.`);
+    if (s.store) {
+      base.name = `${g.name} via ${s.store}`;
+      reasons.unshift(`The statement only says "${s.store}". The ${g.name} receipt price lines up with this ${s.store} charge, so this is ${g.name} billed through ${s.store}.`);
+    } else reasons.unshift(`Inbox "${g.name}" matched bank line "${s.merchant}"${s.vendor ? ` (identified as ${s.vendor})` : ""}, vendor score ${m.score}/100.`);
     const charged = { amount: s.last_amount, currency: s.currency, date: s.last_date };
     const inExp = expected ? convert(s.last_amount, s.currency, expected.currency, fx) : null;
     const gap = expected && inExp != null ? (inExp - expected.amount) / expected.amount : null;
@@ -231,7 +244,9 @@ export function reconcile(
       reasons: [
         ...named,
         `Recurring charge on the card (${s.txns.length} payment${s.txns.length > 1 ? "s" : ""} since ${first}).`,
-        noInbox
+        s.store
+          ? `${s.store} bills many apps under one name. ${noInbox ? "Connect Gmail and subEX will match this price to the app's receipt." : "No receipt in the inbox at this price, so check your " + s.store + " subscriptions."}`
+          : noInbox
           ? "No inbox connected, so subEX cannot check for a receipt. Connect Gmail to see whether you signed up for it."
           : "No receipt, trial, or price email for this merchant in the inbox. Could be a forgotten subscription or a bundled app store charge.",
       ],

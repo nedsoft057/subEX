@@ -79,6 +79,7 @@ export default function Dashboard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<PipelineResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null); // PDF statement progress
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
@@ -230,12 +231,26 @@ export default function Dashboard() {
       <input
         ref={fileRef}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,text/csv,.pdf,application/pdf"
         hidden
         onChange={async (e) => {
           const f = e.target.files?.[0];
-          if (f) loadCsv(f.name, await f.text());
           e.target.value = "";
+          if (!f) return;
+          if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return loadCsv(f.name, await f.text());
+          // PDFs are read here in the browser, so a 100 page statement never gets uploaded
+          setErr(null);
+          setReading("Reading your statement…");
+          try {
+            const { pdfFileToCsv } = await import("@/lib/pdf-statement");
+            const { csv: text, rows } = await pdfFileToCsv(f, (d, t) => setReading(`Reading page ${d} of ${t}…`));
+            setReading(`Found ${rows.toLocaleString()} transactions`);
+            await loadCsv(f.name, text);
+          } catch (x) {
+            setErr((x as Error).message || "Could not read that PDF.");
+          } finally {
+            setTimeout(() => setReading(null), 1500);
+          }
         }}
       />
       {mode === "demo" ? (
@@ -280,7 +295,7 @@ export default function Dashboard() {
                 <button className="linkish" onClick={() => fileRef.current?.click()}>Replace</button>
               </>
             ) : (
-              <button className="mini-btn2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+              <button className="mini-btn2" onClick={() => fileRef.current?.click()}>{reading ? "Reading…" : "Upload"}</button>
             )}
           </div>
           {svc?.plaid && !csv && (
@@ -397,8 +412,8 @@ export default function Dashboard() {
               <div className="ob-card">
                 <span className="bank-ic big">₦</span>
                 <b>Bank statement</b>
-                <small>Export a CSV from your bank app or internet banking (last 3 to 6 months).</small>
-                <button className="btn-dark2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+                <small>Download your statement from your bank app as a PDF or CSV. A full year works best.</small>
+                <button className="btn-dark2" onClick={() => fileRef.current?.click()}>{reading || "Upload statement"}</button>
               </div>
             </div>
             <button className="linkish" onClick={() => setMode("demo")}>No accounts handy? Try it with sample data</button>
@@ -407,7 +422,7 @@ export default function Dashboard() {
         {mode === "live" && inbox === "gmail" && bank === "none" && (
           <div className="note action">
             <span>Showing your Gmail only. Add a bank statement so subEX can check what was actually charged.</span>
-            <button className="btn-dark2" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+            <button className="btn-dark2" onClick={() => fileRef.current?.click()}>{reading || "Upload statement"}</button>
           </div>
         )}
         {mode === "live" && inbox === "none" && bank !== "none" && svc?.google && (

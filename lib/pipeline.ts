@@ -51,6 +51,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
     statement = { rows: r.rows, skipped: r.skipped, vendorsBy: r.extractor };
     if (r.vendorError) warnings.push(`Vendor identification fell back to rules: ${r.vendorError}`);
     if (!streams.length) warnings.push("No recurring charges found in that statement.");
+    if (r.stopped.length) warnings.push(`Hidden because the charges stopped before your statement ends: ${r.stopped.join(", ")}.`);
   }
 
   const extracted = await extractAll(emails);

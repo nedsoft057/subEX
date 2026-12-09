@@ -44,6 +44,7 @@ export type BankStream = {
   vendorBy?: "gemini" | "rules";
   vendorWhy?: string;
   domain?: string | null;
+  store?: string | null; // app store that billed it (Google Play, Apple); split per app by amount
   currency: string;
   cycle: Cycle;
   last_amount: number;

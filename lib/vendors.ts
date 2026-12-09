@@ -17,6 +17,8 @@ export type VendorId = {
 const SYSTEM = `You identify merchants from Nigerian and international bank statement descriptors.
 For each descriptor return the real brand a consumer would recognise.
 Know payment processor prefixes and strip them: PAYSTACK*, FLW* or FLUTTERWAVE*, PP*/PAYPAL *, SQ*, SP*, GOOGLE *, APPLE.COM/BILL (Apple services), AMZN, MSFT *, and Nigerian bank narrations like "POS PURCHASE", "WEB PURCHASE", "NIP TRF", "USSD", "MOB TRF".
+Wallet apps: "OPay Card Payment | Canva" is a card payment to Canva. OPay and Moniepoint internal moves ("Auto-save to OWealth", "Withdrawal and Payment", "Payout Returned", "Outstanding USSD Charge", airtime and mobile data top-ups) have vendor null.
+App stores: keep "Google Play" or "Apple" as the vendor; the app behind it is worked out later.
 Abbreviations matter: MLTCH or MULTICHOICE is DStv/GOtv, SQSP is Squarespace, NFLX is Netflix, YTPREMIUM/YouTubePremium is YouTube Premium.
 vendor is null for person-to-person transfers, cash withdrawals, bank charges, VAT/stamp duty lines and salary credits.
 likelySubscription is true only if this brand is normally billed on a recurring plan.
@@ -45,6 +47,8 @@ const KNOWN: [RegExp, string, boolean][] = [
   [/netflix|nflx/i, "Netflix", true],
   [/spotify/i, "Spotify", true],
   [/openai|chatgpt/i, "ChatGPT", true],
+  [/google ?play/i, "Google Play", true],
+  [/apple\.com|itunes|app ?store/i, "Apple", true],
   [/adobe/i, "Adobe", true],
   [/canva/i, "Canva", true],
   [/notion/i, "Notion", true],
@@ -52,13 +56,17 @@ const KNOWN: [RegExp, string, boolean][] = [
   [/youtube/i, "YouTube Premium", true],
   [/showmax/i, "Showmax", true],
   [/figma/i, "Figma", true],
+  [/gotv/i, "GOtv", true],
+  [/dstv|multichoice|mltch/i, "DStv", true],
+  [/anthropic|claude\.ai/i, "Claude", true],
 ];
-const NOT_MERCHANT = /(nip trf|transfer|trf to|trf frm|cash wdl|atm wd|stamp duty|vat on|sms alert|salary|reversal|charges?\b|airtime)/i;
+// prepaid meters and betting wallets repeat but are not plans you cancel
+const NOT_MERCHANT = /(electricity|prepaid|kwh|bet9ja|sportybet|1xbet|nip trf|transfer|trf to|trf frm|cash wdl|atm wd|stamp duty|vat on|sms alert|salary|reversal|charges?\b|airtime|mobile data|auto-?save|owealth|withdrawal|payout|ussd|refunded|cashback|interest earned|opay card payment \| opay \|)/i;
 
 export function identifyWithRules(descriptor: string): VendorId {
   if (NOT_MERCHANT.test(descriptor)) return { descriptor, vendor: null, category: "transfer", likelySubscription: false, why: "Looks like a transfer or bank charge", confidence: 0.5, by: "rules" };
   for (const [re, v, sub] of KNOWN) if (re.test(descriptor)) return { descriptor, vendor: v, category: sub ? "subscription" : "other", likelySubscription: sub, why: `Matched "${descriptor.match(re)?.[0]}"`, confidence: 0.7, by: "rules" };
-  const n = normalizeVendor(descriptor.replace(/\b(pos|web|purchase|payment|paystack|flw|flutterwave|ng|lagos|abuja)\b/gi, " "));
+  const n = normalizeVendor(descriptor.replace(/opay card payment\s*\|?/gi, " ").replace(/\b(pos|web|purchase|payment|paystack|flw|flutterwave|ng|lagos|abuja)\b/gi, " "));
   const v = n ? n.replace(/\b\w/g, (c) => c.toUpperCase()) : null;
   return { descriptor, vendor: v, category: "other", likelySubscription: false, why: "Cleaned up the descriptor text", confidence: 0.3, by: "rules" };
 }

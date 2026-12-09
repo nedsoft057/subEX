@@ -34,12 +34,14 @@ export function toIso(s: string): string | null {
   return null;
 }
 
+const gapDays = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / 86400000;
+
 const num = (s: string) => {
   const n = Number((s || "").replace(/[₦,\sNGN]/gi, "").replace(/^\((.*)\)$/, "-$1"));
   return isFinite(n) ? n : 0;
 };
 
-export function parseStatement(csv: string): { rows: Row[]; skipped: number } {
+export function parseStatement(csv: string): { rows: Row[]; skipped: number; refunds: Row[] } {
   const lines = csv.split(/\r?\n/).filter((l) => l.trim());
   // header = first line that names a date and a description-ish column
   const hIdx = lines.findIndex((l) => /date/i.test(l) && /(narration|description|details|remarks|particulars)/i.test(l));
@@ -52,6 +54,7 @@ export function parseStatement(csv: string): { rows: Row[]; skipped: number } {
   const cCredit = col(/credit|deposit|money in|cr\b/);
   const cAmt = col(/^amount|amount\s*\(/);
   const rows: Row[] = [];
+  const refunds: Row[] = [];
   let skipped = 0;
   for (const l of lines.slice(hIdx + 1)) {
     const c = splitCsv(l);
@@ -60,22 +63,58 @@ export function parseStatement(csv: string): { rows: Row[]; skipped: number } {
     let amount = 0;
     if (cDebit >= 0) amount = num(c[cDebit]) || -num(c[cCredit]);
     else if (cAmt >= 0) amount = -num(c[cAmt]);
-    if (!date || !description || amount <= 0) { skipped++; continue; }
+    if (date && amount < 0 && /refund|reversal|reversed/i.test(description)) refunds.push({ date, description, amount: -amount });
+    // under ₦100 is card verification or FX dust, never a plan
+    if (!date || !description || amount < 100) { skipped++; continue; }
     rows.push({ date, description, amount });
   }
   if (!rows.length) throw new Error("No money-out rows found in that file.");
-  return { rows, skipped };
+  // a charge refunded within 10 days for the same amount never happened.
+  // Match each refund to the closest earlier charge that shares a word with it.
+  const words = (d: string) => new Set(d.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4 && !/^(from|transfer|limited|payments?|refund(ed)?|reversal)$/.test(w)));
+  const drop = new Set<number>();
+  for (const f of refunds) {
+    const fw = words(f.description);
+    let best = -1;
+    rows.forEach((r, i) => {
+      if (drop.has(i) || Math.abs(r.amount - f.amount) > 0.01 || r.date > f.date || gapDays(r.date, f.date) > 10) return;
+      if (![...words(r.description)].some((w) => fw.has(w))) return;
+      if (best < 0 || r.date >= rows[best].date) best = i;
+    });
+    if (best >= 0) drop.add(best);
+  }
+  const kept = rows.filter((_, i) => !drop.has(i));
+  return { rows: kept, skipped: skipped + rows.length - kept.length, refunds };
+}
+
+const STORES: [RegExp, string][] = [
+  [/google\s*play|google \*|googleplay/i, "Google Play"],
+  [/apple\.com\/bill|itunes|app\s*store|apple services/i, "Apple"],
+];
+export const storeOf = (d: string) => (/reversal|refund/i.test(d) ? null : STORES.find(([re]) => re.test(d))?.[1] ?? null);
+
+// Groups charges whose amounts sit within 12% of each other (FX drift and
+// small price moves stay together, different apps split apart).
+export function clusterByAmount(rs: Row[]): Row[][] {
+  const sorted = [...rs].sort((a, b) => a.amount - b.amount);
+  const out: Row[][] = [];
+  for (const r of sorted) {
+    const c = out[out.length - 1];
+    if (c && r.amount <= c[0].amount * 1.12) c.push(r);
+    else out.push([r]);
+  }
+  return out.map((c) => c.sort((a, b) => a.date.localeCompare(b.date)));
 }
 
 const DAY = 86400000;
-const gapDays = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / DAY;
 
 function cycleFrom(dates: string[]): Cycle {
   if (dates.length < 2) return "monthly";
   const gaps = dates.slice(1).map((d, i) => gapDays(dates[i], d));
   const avg = gaps.reduce((s, g) => s + g, 0) / gaps.length;
   if (avg >= 5 && avg <= 9) return "weekly";
-  if (avg >= 25 && avg <= 35) return "monthly";
+  // app stores and wallet cards drift: retries, FX holds, skipped months
+  if (avg >= 24 && avg <= 45) return "monthly";
   if (avg >= 340 && avg <= 390) return "yearly";
   return "unknown";
 }
@@ -90,8 +129,10 @@ function addCycle(d: string, c: Cycle) {
 
 // Group by identified vendor; recurring = 2+ charges at a regular cycle, or
 // one charge from a brand the AI says is subscription-billed.
-export async function streamsFromStatement(csv: string): Promise<{ streams: BankStream[]; rows: number; skipped: number; vendorError?: string; extractor: "gemini" | "rules" | "mixed" }> {
+export async function streamsFromStatement(csv: string): Promise<{ streams: BankStream[]; stopped: string[]; rows: number; skipped: number; vendorError?: string; extractor: "gemini" | "rules" | "mixed" }> {
   const { rows, skipped } = parseStatement(csv);
+  const end = rows.reduce((m, r) => (r.date > m ? r.date : m), "");
+  const stopped: string[] = [];
   // Only lines that could be recurring go to the AI: they repeat (ignoring
   // reference numbers), or look like an online merchant. One-off POS buys,
   // transfers and bank charges are left to the rules. Keeps a full year fast.
@@ -99,25 +140,41 @@ export async function streamsFromStatement(csv: string): Promise<{ streams: Bank
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(key(r.description), (counts.get(key(r.description)) || 0) + 1);
   const worth = (d: string) =>
-    !/(nip trf|trf to|trf frm|transfer|cash wdl|atm|stamp duty|vat on|sms alert|salary|reversal|airtime|vtu)/i.test(d) &&
+    !/(nip trf|trf to|trf frm|transfer|cash wdl|atm|stamp duty|vat on|sms alert|salary|reversal|airtime|vtu|mobile data|auto-?save|owealth|withdrawal|payout|ussd|refunded)/i.test(d) &&
     ((counts.get(key(d)) || 0) >= 2 || /(\*|\.com|\.io|subscr|premium|plus|\bpro\b|bill|membership|monthly)/i.test(d));
   const forAi = [...new Set(rows.map((r) => r.description).filter(worth))].slice(0, 400);
   const { ids, error } = await identifyVendors(forAi);
   for (const r of rows) if (!ids.has(r.description)) ids.set(r.description, identifyWithRules(r.description));
   const groups = new Map<string, Row[]>();
   for (const r of rows) {
+    const store = storeOf(r.description);
+    if (store) {
+      // one store line hides many apps: split by price, one stream per plan
+      ids.set(r.description, { descriptor: r.description, vendor: store, category: "subscription", likelySubscription: true, why: `Billed through ${store}`, domain: null, confidence: 0.9, by: ids.get(r.description)?.by || "rules" });
+      continue;
+    }
     const id = ids.get(r.description)!;
     if (!id.vendor || id.category === "transfer") continue;
     const k = id.vendor.toLowerCase();
     groups.set(k, [...(groups.get(k) || []), r]);
   }
+  const storeRows = new Map<string, Row[]>();
+  for (const r of rows) {
+    const st = storeOf(r.description);
+    if (st) storeRows.set(st, [...(storeRows.get(st) || []), r]);
+  }
+  for (const [st, rs] of storeRows)
+    clusterByAmount(rs).forEach((c) => {
+      if (c.length >= 2) groups.set(`${st.toLowerCase()} ${Math.round(c[c.length - 1].amount)}`, c);
+    });
   const streams: BankStream[] = [];
   for (const [, rs] of groups) {
     rs.sort((a, b) => a.date.localeCompare(b.date));
     const id = ids.get(rs[rs.length - 1].description)!;
+    const store = storeOf(rs[0].description);
     const dates = rs.map((r) => r.date);
     const cycle = cycleFrom(dates);
-    const regular = rs.length >= 2 && cycle !== "unknown";
+    const regular = rs.length >= 2 && (cycle !== "unknown" || !!store);
     if (!regular && !(id.likelySubscription && rs.length >= 1)) continue;
     // the model knows a food delivery app ordered monthly is not a subscription
     if (id.by === "gemini" && !id.likelySubscription && ["food", "shopping", "transport"].includes(id.category)) continue;
@@ -125,12 +182,21 @@ export async function streamsFromStatement(csv: string): Promise<{ streams: Bank
     const amts = rs.map((r) => r.amount);
     if (!id.likelySubscription && Math.max(...amts) / Math.min(...amts) > 1.6) continue;
     const last = rs[rs.length - 1];
+    const label0 = store ? `${store} · ₦${Math.round(last.amount).toLocaleString("en-US")}` : id.vendor!;
+    // last charge is more than a cycle and three weeks before the statement ends: you already stopped it
+    const c = cycle === "unknown" ? "monthly" : cycle;
+    if (gapDays(addCycle(last.date, c), end) > 21) {
+      stopped.push(label0);
+      continue;
+    }
+    const label = store ? `${store} · ₦${Math.round(last.amount).toLocaleString("en-US")}` : id.vendor!;
     streams.push({
-      id: "csv-" + id.vendor!.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      id: "csv-" + label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       merchant: last.description,
-      vendor: id.vendor!,
+      vendor: label,
+      store: store || null,
       vendorBy: id.by,
-      vendorWhy: id.why,
+      vendorWhy: store ? `${rs.length} charges near this price through ${store}, likely one app's plan` : id.why,
       domain: id.domain ?? null,
       currency: "NGN",
       cycle: cycle === "unknown" ? "monthly" : cycle,
@@ -141,5 +207,5 @@ export async function streamsFromStatement(csv: string): Promise<{ streams: Bank
     });
   }
   const bys = new Set(streams.map((s) => s.vendorBy));
-  return { streams, rows: rows.length, skipped, vendorError: error, extractor: bys.size > 1 ? "mixed" : bys.has("gemini") ? "gemini" : "rules" };
+  return { streams, stopped, rows: rows.length, skipped, vendorError: error, extractor: bys.size > 1 ? "mixed" : bys.has("gemini") ? "gemini" : "rules" };
 }
