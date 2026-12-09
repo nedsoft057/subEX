@@ -135,11 +135,13 @@ export async function pdfFileToCsv(file: File, onProgress?: (done: number, total
         .filter((i): i is typeof i & { str: string; transform: number[]; width: number } => "str" in i)
         .map((i) => ({ str: i.str, x: i.transform[4], y: i.transform[5], w: i.width })),
     );
+    page.cleanup();
     onProgress?.(p, doc.numPages);
   }
   const all = rowsFromPages(pages);
   // only money out matters, plus refunds (to cancel out refunded charges); keeps the upload small
   const rows = all.filter((r) => r.debit > 0 || /refund|reversal|reversed/i.test(r.description));
   if (!all.length) throw new Error("Could not find a transaction table in that PDF. If it is a scanned image, export a CSV or a text PDF from your bank app instead.");
-  return { csv: rowsToCsv(rows), rows: all.length };
+  const { slimCsv } = await import("./parse-statement");
+  return { csv: slimCsv(rowsToCsv(rows)).csv, rows: all.length };
 }

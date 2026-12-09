@@ -281,7 +281,17 @@ export default function Dashboard() {
           if (!f) return;
           const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
           const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf" || String.fromCharCode(...head) === "%PDF-";
-          if (!isPdf) return loadCsv(f.name, await f.text());
+          if (f.size > 25 * 1024 * 1024) return setErr("That file is over 25 MB. Download a shorter date range from your bank app.");
+          if (!isPdf) {
+            // read and trim it here: a 10 MB export becomes a few hundred KB of money-out rows
+            try {
+              const { slimCsv } = await import("@/lib/parse-statement");
+              const { csv: text } = slimCsv(await f.text());
+              return loadCsv(f.name, text);
+            } catch (x) {
+              return setErr((x as Error).message || "Could not read that file.");
+            }
+          }
           // PDFs are read here in the browser, so a 100 page statement never gets uploaded
           setErr(null);
           setReading("Reading your statement…");

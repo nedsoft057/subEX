@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   const { inbox = "demo", bank = "demo", csv } = (await req.json().catch(() => ({}))) as { inbox?: RunOpts["inbox"]; bank?: RunOpts["bank"]; csv?: string };
-  if (csv && csv.length > 2_000_000) return NextResponse.json({ error: "That statement is too big. Try a shorter date range." }, { status: 413 });
+  if (csv && csv.length > 4_000_000) return NextResponse.json({ error: "That statement is too big. Try a shorter date range." }, { status: 413 });
   const plaidToken = req.cookies.get("cc_plaid")?.value;
   let g = inbox === "gmail" ? await gmailToken(req) : { token: undefined as string | undefined };
   const run = (o: Partial<RunOpts>) => runPipeline({ inbox, bank, csv, gmailToken: g.token, plaidToken, ...o });
