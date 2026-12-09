@@ -125,7 +125,14 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    fetch("/api/status").then((r) => r.json()).then(setSvc).catch(() => {});
+    fetch("/api/status")
+      .then((r) => r.json())
+      .then((st: Svc) => {
+        setSvc(st);
+        // real data first: once Gmail is connected, use it instead of the demo inbox
+        if (st.gmailConnected) setInbox("gmail");
+      })
+      .catch(() => {});
     const p = new URLSearchParams(location.search);
     if (p.get("inbox") === "gmail") setInbox("gmail");
     const e = p.get("error");
