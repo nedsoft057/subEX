@@ -23,6 +23,7 @@ function version(name: string) {
 }
 
 let ranked: string[] = [];
+const blocked = new Set<string>(); // models that refused this key (retired / not for new users)
 let coolUntil = 0; // after a rate limit, skip AI for a short while instead of hammering
 
 export class RateLimitError extends Error {}
@@ -44,9 +45,10 @@ async function discover(): Promise<string> {
     version(n) * 10 + (/-flash$/.test(n) ? 3 : /-flash-latest$/.test(n) ? 2 : /-lite$/.test(n) ? 1 : 0); // prefer stable full Flash
   names.sort((a, b) => rank(b) - rank(a));
   if (!names.length) throw new Error("No Gemini Flash model is available to this API key");
-  ranked = names;
+  ranked = names.filter((n) => !blocked.has(n));
+  if (!ranked.length) throw new Error("No usable Gemini Flash model for this API key");
   const env = process.env.GEMINI_MODEL;
-  return env && names.includes(env) ? env : names[0];
+  return env && ranked.includes(env) ? env : ranked[0];
 }
 
 /** Resolve (once) which model to call. */
@@ -112,7 +114,8 @@ export async function gemini(prompt: string, opts: GenOpts = {}): Promise<string
       const errText = await res.text();
       if (retired(res.status, errText) && !swapped) {
         // configured model is gone: find one this key can use and retry once
-        swapped = true;
+        blocked.add(model);
+        swapped = blocked.size >= 3; // try up to three models before giving up
         model = await resolveModel(true);
         continue;
       }
