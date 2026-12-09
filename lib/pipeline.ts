@@ -2,7 +2,7 @@ import inbox from "@/data/demo/inbox.json";
 import type { BankStream, PipelineResult, RawEmail } from "./types";
 import { getFx, convert } from "./fx";
 import { extractAll } from "./extract";
-import { geminiModel, geminiReady } from "./llm";
+import { geminiModel, geminiReady, setAiDeadline } from "./llm";
 import { leakNgn, reconcile } from "./reconcile";
 import { demoStreams } from "./demo-bank";
 import { fetchReceipts } from "./gmail";
@@ -20,6 +20,10 @@ export type RunOpts = {
 
 export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPlaidToken?: string }> {
   const warnings: string[] = [];
+  setAiDeadline(Date.now() + 46_000);
+  // the statement's vendor ID runs while Gmail is fetched and read
+  const stmtP = o.bank === "csv" && o.csv ? streamsFromStatement(o.csv) : null;
+  stmtP?.catch(() => {});
   const fx = await getFx();
   const tolerance = Number(process.env.FX_TOLERANCE || 0.06);
 
@@ -42,10 +46,11 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
     warnings.push("Plaid is running in sandbox, so these charges are Plaid's synthetic test bank, not your account.");
   }
 
+  const extracted = await extractAll(emails);
   let statement: { rows: number; skipped: number; vendorsBy: string } | undefined;
   if (o.bank === "csv") {
     if (!o.csv) throw new Error("No statement uploaded");
-    const r = await streamsFromStatement(o.csv);
+    const r = await stmtP!;
     streams = r.streams;
     bankSrc = "csv";
     statement = { rows: r.rows, skipped: r.skipped, vendorsBy: r.extractor };
@@ -54,7 +59,6 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
     if (r.stopped.length) warnings.push(`Hidden because the charges stopped before your statement ends: ${r.stopped.join(", ")}.`);
   }
 
-  const extracted = await extractAll(emails);
   const used = new Set(extracted.map((e) => e.extractor));
   const failed = extracted.filter((e) => e.error);
   if (failed.length)

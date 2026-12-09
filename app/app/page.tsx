@@ -167,7 +167,13 @@ export default function Dashboard() {
     timer.current = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 520);
     try {
       const r = await fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank, csv: bank === "csv" ? csvText : undefined }) });
-      const j = await r.json();
+      const raw = await r.text();
+      let j;
+      try {
+        j = JSON.parse(raw);
+      } catch {
+        throw new Error(r.status === 504 || /timed out|An error o/i.test(raw) ? "That run took too long. Tap Run again: the AI answers it already has are kept, so the next run is faster." : r.status === 413 ? "That statement is too big to send. Try a shorter date range." : "Something went wrong on the server. Tap Run again.");
+      }
       if (!r.ok) throw new Error(j.error || "Something went wrong");
       setData(j);
       setStep(STEPS.length);

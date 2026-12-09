@@ -93,8 +93,10 @@ export async function gemini(prompt: string, opts: GenOpts = {}): Promise<string
     return body;
   };
 
+  const left = aiDeadline ? aiDeadline - Date.now() : Infinity;
+  if (left < 4000) throw new Error("Out of time for AI on this run, using rules");
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 30000);
+  const t = setTimeout(() => ctrl.abort(), Math.min(opts.timeoutMs ?? 30000, left));
   try {
     let swapped = false;
     const triedModels: string[] = [];
@@ -142,9 +144,19 @@ export async function gemini(prompt: string, opts: GenOpts = {}): Promise<string
       throw new Error(`Gemini ${res.status} (${model}): ${errText.slice(0, 200)}`);
     }
     throw new Error("Gemini did not answer, using rules for this run");
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw new Error("Gemini took too long, using rules for this run");
+    throw e;
   } finally {
     clearTimeout(t);
   }
+}
+
+// One shared clock per request so AI work (vendors + emails, run side by side)
+// always ends in time for Vercel's 60s function limit.
+let aiDeadline = 0;
+export function setAiDeadline(ts: number) {
+  aiDeadline = ts;
 }
 
 // Run async jobs with a concurrency cap (free-tier rate limits).
