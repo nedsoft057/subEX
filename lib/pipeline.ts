@@ -48,6 +48,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
 
   const extracted = await extractAll(emails);
   let vendorErr: string | undefined;
+  let stopped: string[] = [];
   let statement: { rows: number; skipped: number; vendorsBy: string } | undefined;
   if (o.bank === "csv") {
     if (!o.csv) throw new Error("No statement uploaded");
@@ -57,7 +58,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
     statement = { rows: r.rows, skipped: r.skipped, vendorsBy: r.extractor };
     if (r.vendorError) vendorErr = r.vendorError;
     if (!streams.length) warnings.push("No recurring charges found in that statement.");
-    if (r.stopped.length) warnings.push(`Hidden because the charges stopped before your statement ends: ${r.stopped.join(", ")}.`);
+    stopped = r.stopped;
   }
 
   const used = new Set(extracted.map((e) => e.extractor));
@@ -81,6 +82,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
       tolerance,
       warnings,
       statement,
+      stopped,
     },
     emails: extracted,
     streams,

@@ -19,7 +19,7 @@ export function authUrl(origin: string, state: string) {
     redirect_uri: redirectUri(origin),
     response_type: "code",
     scope: GMAIL_SCOPE,
-    access_type: "online",
+    access_type: "offline", // refresh token keeps Gmail connected past the 1 hour access token
     prompt: "consent",
     state,
   });
@@ -39,6 +39,16 @@ export async function exchangeCode(code: string, origin: string) {
     }),
   });
   if (!res.ok) throw new Error(`token exchange ${res.status}`);
+  return (await res.json()) as { access_token: string; expires_in: number; scope?: string; refresh_token?: string };
+}
+
+export async function refreshAccess(refresh: string) {
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ refresh_token: refresh, client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!, grant_type: "refresh_token" }),
+  });
+  if (!res.ok) return null;
   return (await res.json()) as { access_token: string; expires_in: number; scope?: string };
 }
 

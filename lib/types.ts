@@ -90,6 +90,7 @@ export type PipelineResult = {
     tolerance: number;
     warnings: string[];
     statement?: { rows: number; skipped: number; vendorsBy: string };
+    stopped?: string[];
   };
   emails: ExtractedEmail[];
   streams: BankStream[];

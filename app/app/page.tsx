@@ -14,11 +14,11 @@ type Stream = PipelineResult["streams"][number] & { note?: string };
 
 const LABEL: Record<Status, string> = {
   matched: "All good",
-  price_hike: "Price increase",
-  trial_converted: "Trial converted",
-  ghost_charge: "Unexplained charge",
+  price_hike: "Price went up",
+  trial_converted: "Trial ended",
+  ghost_charge: "No receipt",
   missed_payment: "Payment failed",
-  receipt_only: "Not on this card",
+  receipt_only: "Other card",
 };
 const TONE: Record<Status, string> = {
   matched: "green",
@@ -29,7 +29,36 @@ const TONE: Record<Status, string> = {
   receipt_only: "grey",
 };
 const ACTIONABLE: Status[] = ["price_hike", "trial_converted", "ghost_charge", "missed_payment"];
-const STEPS = ["Read inbox", "AI extracts", "Pull card", "FX convert", "Reconcile"];
+
+// One plain sentence per subscription: what is going on, in words a person uses.
+function story(it: Reconciled, hasBank: boolean, hasInbox: boolean): string {
+  const exp = it.expected ? money(it.expected.amount, it.expected.currency) : null;
+  const via = it.name.includes(" via ") ? it.name.split(" via ")[1] : null;
+  switch (it.status) {
+    case "price_hike":
+      if (!exp) return "Charging more than before";
+      // say both prices in the same currency
+      return `Now ${it.chargedInExpectedCcy != null && it.charged?.currency !== it.expected!.currency ? "about " + money(it.chargedInExpectedCcy, it.expected!.currency) : money(it.charged?.amount, it.charged?.currency)}, up from ${exp}`;
+    case "trial_converted":
+      return "Free trial ended and it started charging you";
+    case "ghost_charge":
+      if (/google play|apple/i.test(it.name)) return hasInbox ? "Charging monthly through the app store. No receipt says which app" : "Charging monthly through the app store";
+      return hasInbox ? "Charging your card every month, but there's no receipt in your inbox" : "Charging your card every month";
+    case "missed_payment":
+      return it.charged ? `Last payment failed. Last paid ${nice(it.charged.date)}` : "Your last payment failed";
+    case "receipt_only":
+      return hasBank ? `Receipts in your inbox${exp ? ` for ${exp}` : ""}, but it's paid from another card` : `Found in your inbox${exp ? `, ${exp}` : ""}`;
+    default:
+      if (it.gapPct != null && it.gapPct < -0.05) return `Paying less than your last receipt (${exp})`;
+      return via ? `Billed through ${via}, matches your receipt` : it.nextDate ? `Charged as expected. Next on ${nice(it.nextDate)}` : "Charged as expected";
+  }
+}
+
+// statement names arrive shouting ("APPLE.COM/BILL", "SHOWMAX NG"); show them like a brand
+function pretty(name: string) {
+  const n = name.replace(/\.com\/bill\b/i, "").replace(/\s+(ng|ngn|lagos|nigeria)$/i, "").trim();
+  return n === n.toUpperCase() && /[A-Z]{3}/.test(n) ? n.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : n;
+}
 
 function money(n: number | null | undefined, ccy = "NGN") {
   if (n == null) return "";
@@ -81,13 +110,11 @@ export default function Dashboard() {
   const [err, setErr] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null); // PDF statement progress
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "flagged" | "ok">("all");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval>>();
 
   useEffect(() => {
     setCases(loadCases());
@@ -162,25 +189,35 @@ export default function Dashboard() {
     }
     setLoading(true);
     setErr(null);
-    setStep(0);
-    clearInterval(timer.current);
-    timer.current = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 520);
+    const call = () => fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank, csv: bank === "csv" ? csvText : undefined }) });
     try {
-      const r = await fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank, csv: bank === "csv" ? csvText : undefined }) });
+      let r: Response;
+      try {
+        r = await call();
+      } catch {
+        r = await call(); // mobile networks drop requests when switching towers: one quiet retry
+      }
       const raw = await r.text();
       let j;
       try {
         j = JSON.parse(raw);
       } catch {
-        throw new Error(r.status === 504 || /timed out|An error o/i.test(raw) ? "That run took too long. Tap Run again: the AI answers it already has are kept, so the next run is faster." : r.status === 413 ? "That statement is too big to send. Try a shorter date range." : "Something went wrong on the server. Tap Run again.");
+        throw new Error(r.status === 413 ? "That statement is too big. Try a shorter date range." : "That took longer than usual. Tap Run again and it will pick up where it left off.");
       }
-      if (!r.ok) throw new Error(j.error || "Something went wrong");
+      if (j.error === "GMAIL_AUTH") {
+        setSvc((x) => x && { ...x, gmailConnected: false, gmailSend: false });
+        throw new Error("GMAIL_AUTH");
+      }
+      if (!r.ok) throw new Error(j.error || "Something went wrong. Tap Run again.");
+      if (j.gmailLost) {
+        setSvc((x) => x && { ...x, gmailConnected: false, gmailSend: false });
+        setErr("GMAIL_AUTH");
+      }
       setData(j);
-      setStep(STEPS.length);
     } catch (e) {
-      setErr(String((e as Error).message));
+      const m = String((e as Error).message);
+      setErr(/failed to fetch|network|load failed/i.test(m) ? "Your connection dropped. Tap Run again." : m);
     } finally {
-      clearInterval(timer.current);
       setLoading(false);
     }
   }, [mode, inbox, bank, csvText, liveEmpty]);
@@ -210,12 +247,8 @@ export default function Dashboard() {
   const items = data?.items || [];
   const emailsById = useMemo(() => new Map((data?.emails || []).map((e) => [e.email.id, e])), [data]);
   const flagged = items.filter((i) => actionable(i.status));
-  const fxCost = items
-    .filter((i) => i.status === "matched" && i.gapPct && i.gapPct > 0 && i.charged && i.expected && i.charged.currency !== i.expected.currency)
-    .reduce((s, i) => s + (i.monthlyNgn * i.gapPct!) / (1 + i.gapPct!), 0);
   const shown = items.filter((i) => (filter === "all" ? true : filter === "flagged" ? actionable(i.status) : i.status === "matched"));
   const selected = items.find((i) => i.id === sel) || null;
-  const skipped = (data?.emails || []).filter((e) => e.data.kind === "not_subscription");
 
   const total = useCountUp(data?.totals.monthlyNgn || 0);
   const leak = useCountUp(data?.totals.leakNgn || 0);
@@ -350,11 +383,6 @@ export default function Dashboard() {
           {sources}
         </div>
         <div className="side-foot">
-          <div className={"ai-badge" + (svc?.gemini ? " on" : "")}>
-            <span className="spark" />
-            {svc?.gemini ? svc.gemini : svc?.geminiError ? "AI unavailable" : "Rules fallback, no AI key"}
-          </div>
-          {svc?.geminiError && <small className="ai-err">{svc.geminiError}</small>}
           {data && (
             <small>
               1 USD = ₦{data.meta.fx.ngnPerUsd.toFixed(2)}
@@ -371,13 +399,9 @@ export default function Dashboard() {
             <Link href="/">
               <Wordmark />
             </Link>
-            <span className={"ai-badge sm" + (svc?.gemini ? " on" : "")}>
-              <span className="spark" />
-              {svc?.gemini ? "Gemini" : "Rules"}
-            </span>
           </div>
           <div className="db-title">
-            <h1>Subscription overview</h1>
+            <h1>Your subscriptions</h1>
             <span>
               {mode === "demo"
                 ? "Sample data"
@@ -387,21 +411,19 @@ export default function Dashboard() {
             </span>
           </div>
           <button className="btn-ghost" disabled={loading} onClick={run}>
-            <span className={"refresh" + (loading ? " spin" : "")}>↻</span> {loading ? "Checking" : "Run again"}
+            <span className={"refresh" + (loading ? " spin" : "")}>↻</span> {loading ? "Checking" : "Refresh"}
           </button>
         </header>
 
         <div className="mob-sources">{sources}</div>
 
-        {(loading || !data) && !liveEmpty && (
-          <div className="pipe2" aria-live="polite">
-            {STEPS.map((s, i) => (
-              <span key={s} className={i < step ? "done" : i === step && loading ? "live" : ""}>
-                <i />
-                {s}
-              </span>
+        {loading && !data && !liveEmpty && (
+          <section className="skel" aria-live="polite" aria-label="Checking your subscriptions">
+            <div className="skel-hero" />
+            {[0, 1, 2, 3].map((n) => (
+              <div key={n} className="skel-row" style={{ animationDelay: `${n * 120}ms` }} />
             ))}
-          </div>
+          </section>
         )}
 
         {liveEmpty && (
@@ -442,18 +464,14 @@ export default function Dashboard() {
             <button className="btn-ghost" onClick={() => (location.href = "/api/auth/google")}>Connect Gmail</button>
           </div>
         )}
-        {mode === "demo" && (
+        {err === "GMAIL_AUTH" ? (
           <div className="note action soft">
-            <span>You&apos;re looking at sample data, not your accounts.</span>
-            <button className="btn-ghost" onClick={() => setMode("live")}>Use my own data</button>
+            <span>Gmail disconnected. Reconnect it to bring your receipts back in.</span>
+            <button className="btn-dark2" onClick={() => (location.href = "/api/auth/google")}>Reconnect</button>
           </div>
-        )}
-        {err && <div className="note err">{err}</div>}
-        {data?.meta.warnings.map((w) => (
-          <div key={w} className="note">
-            {w}
-          </div>
-        ))}
+        ) : err ? (
+          <div className="note err">{err}</div>
+        ) : null}
 
         {data && (
           <>
@@ -466,7 +484,7 @@ export default function Dashboard() {
                 </div>
                 <div className="hc-sub">
                   ≈ {money(data.totals.monthlyUsd, "USD")} · {data.totals.active} active
-                  {data.totals.leakNgn > 0 && <span className="leak-pill">{money(leak)}/mo potential excess</span>}
+                  {data.totals.leakNgn > 0 && <span className="leak-pill">{money(leak)}/mo you could save</span>}
                 </div>
                 <div className="compo" aria-label="Monthly spend by verdict">
                   {byStatus.map((x, n) => (
@@ -505,14 +523,14 @@ export default function Dashboard() {
                 <span>subscriptions to look at</span>
               </div>
               <div className="kpi">
-                <small>Potential excess spend</small>
+                <small>You could save</small>
                 <b className="red">{money(data.totals.leakNgn)}</b>
-                <span>per month worth a closer look</span>
+                <span>a month if you act on these</span>
               </div>
               <div className="kpi">
-                <small>Card FX spread</small>
-                <b>{money(fxCost)}</b>
-                <span>per month on subscriptions that are all good</span>
+                <small>Paid elsewhere</small>
+                <b>{items.filter((i) => i.status === "receipt_only").length}</b>
+                <span>{bank === "none" ? "add a statement to check" : "receipts with no charge on this card"}</span>
               </div>
             </section>
 
@@ -533,7 +551,7 @@ export default function Dashboard() {
                       <button key={i.id} className="up-card" onClick={() => setSel(i.id)}>
                         <Logo name={i.name} alt={data.streams.find((s) => s.id === i.streamId)?.merchant} domain={i.domain} size={30} />
                         <span>
-                          <b>{i.name}</b>
+                          <b>{pretty(i.name)}</b>
                           <small>{nice(i.nextDate)}</small>
                         </span>
                         <span className="up-amt">{i.charged ? money(i.charged.amount, i.charged.currency) : i.expected ? money(i.expected.amount, i.expected.currency) : ""}</span>
@@ -545,81 +563,41 @@ export default function Dashboard() {
               ) : null;
             })()}
 
-            <section className="ledger">
-              <div className="ledger-top">
-                <h2>Expected vs actually charged</h2>
+            <section className="subs">
+              <div className="subs-top">
+                <h2>{filter === "flagged" ? "Needs your attention" : filter === "ok" ? "All good" : "Everything we found"}</h2>
                 <div className="chips">
                   {(["all", "flagged", "ok"] as const).map((f) => (
                     <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
-                      {f === "all" ? `All ${items.length}` : f === "flagged" ? `Needs attention ${items.filter((i) => actionable(i.status)).length}` : `All good ${items.filter((i) => i.status === "matched").length}`}
+                      {f === "all" ? `All ${items.length}` : f === "flagged" ? `Attention ${items.filter((i) => actionable(i.status)).length}` : `Good ${items.filter((i) => i.status === "matched").length}`}
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="lt-head">
-                <span>Subscription</span>
-                <span>Expected</span>
-                <span>Actually charged</span>
-                <span>Gap</span>
-                <span>Verdict</span>
-              </div>
               {shown.map((it, idx) => {
-                const st = data.streams.find((s) => s.id === it.streamId);
-                const cross = it.chargedInExpectedCcy != null && it.expected && it.charged?.currency !== it.expected.currency;
+                const amt = it.charged ? money(it.charged.amount, it.charged.currency) : it.expected ? money(it.expected.amount, it.expected.currency) : "";
+                const cs = cases.find((c) => c.itemId === it.id && c.state !== "closed");
                 return (
-                  <button key={it.id} className={"lt-row" + (sel === it.id ? " sel" : "")} style={{ animationDelay: `${idx * 40}ms` }} onClick={() => setSel(it.id)}>
-                    <span className="lt-name">
-                      <Logo name={it.name} alt={st?.merchant} domain={it.domain} size={36} />
-                      <span>
-                        <b>{it.name}</b>
-                        <small>{st && st.merchant !== it.name ? st.merchant : it.expected && it.expected.cycle !== "unknown" ? it.expected.cycle : it.streamId ? "card only" : `${it.emailIds.length} email${it.emailIds.length === 1 ? "" : "s"}`}</small>
-                      </span>
+                  <button key={it.id} className={"sub-row" + (sel === it.id ? " sel" : "")} style={{ animationDelay: `${idx * 40}ms` }} onClick={() => setSel(it.id)}>
+                    <Logo name={it.name} alt={data.streams.find((s) => s.id === it.streamId)?.merchant} domain={it.domain} size={40} />
+                    <span className="sub-mid">
+                      <b>{pretty(it.name)}</b>
+                      <small>{story(it, bank !== "none", inbox !== "none")}</small>
                     </span>
-                    <span className="lt-cell">
-                      <small className="m-lbl">Expected</small>
-                      {it.expected ? <b>{money(it.expected.amount, it.expected.currency)}</b> : <em>nothing</em>}
-                      <small>{it.emailIds.length ? `${it.emailIds.length} email${it.emailIds.length > 1 ? "s" : ""}` : "no emails"}</small>
-                    </span>
-                    <span className="lt-cell">
-                      <small className="m-lbl">Actually charged</small>
-                      {it.charged ? <b>{money(it.charged.amount, it.charged.currency)}</b> : <em>nothing</em>}
-                      <small>
-                        {it.charged ? nice(it.charged.date) : "no charge"}
-                        {cross ? ` · ≈ ${money(it.chargedInExpectedCcy, it.expected!.currency)}` : ""}
-                      </small>
-                    </span>
-                    <span className={"lt-gap " + (it.gapPct == null ? "" : it.gapPct > (data.meta.tolerance || 0.06) ? "up" : "ok")}>
-                      {it.gapPct == null ? "" : `${it.gapPct >= 0 ? "+" : ""}${(it.gapPct * 100).toFixed(1)}%`}
-                    </span>
-                    <span className="lt-verdict">
+                    <span className="sub-end">
+                      <b>{amt}{amt && <em>{(it.expected?.cycle || "monthly") === "yearly" ? "/yr" : "/mo"}</em>}</b>
                       <span className={"pill t-" + TONE[it.status]}>
                         <i />
-                        {lab(it.status)}
+                        {cs ? stateLabel(cs) : lab(it.status)}
                       </span>
-                      {(() => {
-                        const cs = cases.find((c) => c.itemId === it.id && c.state !== "closed");
-                        return cs ? <span className="case-tag">{stateLabel(cs)}</span> : null;
-                      })()}
                     </span>
                   </button>
                 );
               })}
+              {!shown.length && <p className="subs-empty">Nothing here.</p>}
+              {!!data.meta.stopped?.length && filter === "all" && <p className="subs-foot">Stopped before your statement ended: {data.meta.stopped.join(", ")}</p>}
             </section>
 
-            {skipped.length > 0 && (
-              <details className="skipped2">
-                <summary>
-                  {skipped.length} emails the {data.meta.extractor === "rules" ? "rules" : "AI"} decided were not subscriptions
-                </summary>
-                <ul>
-                  {skipped.map((e) => (
-                    <li key={e.email.id}>
-                      <b>{e.email.subject}</b> <span>{e.data.vendor || e.email.from}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
             <footer className="db-foot">
               <span>Built by Favour Ndukwu.{mode === "demo" ? " Sample data is synthetic and labelled in each detail view." : " Your data stays in your browser session; nothing is sent without your approval."}</span>
               <Link href="/testing">How it is tested →</Link>

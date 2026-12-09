@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { clearGmailCookies } from "@/lib/gauth";
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   const res = NextResponse.json({ ok: true });
-  res.cookies.delete("cc_gmail");
+  clearGmailCookies(res);
   res.cookies.delete("cc_plaid");
-  res.cookies.delete("cc_gsend");
   return res;
 }
