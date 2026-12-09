@@ -131,6 +131,7 @@ export async function streamsFromStatement(csv: string): Promise<{ streams: Bank
       vendor: id.vendor!,
       vendorBy: id.by,
       vendorWhy: id.why,
+      domain: id.domain ?? null,
       currency: "NGN",
       cycle: cycle === "unknown" ? "monthly" : cycle,
       last_amount: last.amount,

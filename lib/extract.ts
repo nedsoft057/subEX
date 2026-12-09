@@ -10,7 +10,7 @@ Classify it as exactly one kind:
 - not_subscription: anything else (one-off orders, refunds, marketing, newsletters, shipping)
 
 Rules:
-- vendor: the brand the user pays (e.g. "Netflix", "Adobe", "ChatGPT"), not the payment processor (Paystack, Stripe, PayPal, Apple only if Apple is the product).
+- vendor: the brand the user pays (e.g. "Netflix", "Adobe", "ChatGPT"), not the payment processor (Paystack, Stripe, PayPal, Flutterwave). For Google Play or Apple App Store receipts, the vendor is the app or service being paid for (e.g. a Google Play receipt for "ChatGPT Plus" is vendor "ChatGPT"); use "Google Play" or "Apple" only for the store's own products (Google One, YouTube Premium, iCloud+, Apple Music).
 - amount: the TOTAL the user pays per cycle, including VAT/tax. For price_change use the NEW price. For trial_started use the price after the trial. Ignore subtotals, discounts, and old prices.
 - currency: ISO 4217 code. "₦" or "N" before digits is NGN. "$" with no other hint is USD. "£" GBP, "€" EUR.
 - cycle: weekly, monthly, yearly, or unknown.
@@ -95,7 +95,9 @@ export function extractWithRules(e: RawEmail): Extracted {
   const low = text.toLowerCase();
 
   let kind: EmailKind = "not_subscription";
-  if (/(declined|failed|couldn.t process|unable to process|past due|overdue|update your payment)/.test(low)) kind = "payment_failed";
+  const subj = e.subject.toLowerCase();
+  const failedRe = /(payment (was |has been )?(declined|failed|unsuccessful)|couldn.t (process|charge|renew)|could not (process|charge|renew)|unable to (process|charge|renew)|subscription (is |has been )?(suspended|on hold|paused) due to payment|card (was )?declined)/;
+  if (failedRe.test(subj) || (failedRe.test(low) && !/(receipt|invoice|thank you for your payment|payment received)/.test(subj))) kind = "payment_failed";
   else if (/(price (is )?(changing|increase|update)|new price|prices are going up)/.test(low)) kind = "price_change";
   else if (/(free trial|trial (has )?start|trial ends)/.test(low)) kind = "trial_started";
   else if (/(receipt|invoice|payment (received|confirmation|successful)|thanks for your payment|renewed|subscription)/.test(low)) kind = "receipt";

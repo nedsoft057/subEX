@@ -9,6 +9,7 @@ export type VendorId = {
   category: "subscription" | "utility" | "shopping" | "transfer" | "food" | "transport" | "other";
   likelySubscription: boolean;
   why: string;
+  domain?: string | null;
   confidence: number;
   by: "gemini" | "rules";
 };
@@ -19,7 +20,7 @@ Know payment processor prefixes and strip them: PAYSTACK*, FLW* or FLUTTERWAVE*,
 Abbreviations matter: MLTCH or MULTICHOICE is DStv/GOtv, SQSP is Squarespace, NFLX is Netflix, YTPREMIUM/YouTubePremium is YouTube Premium.
 vendor is null for person-to-person transfers, cash withdrawals, bank charges, VAT/stamp duty lines and salary credits.
 likelySubscription is true only if this brand is normally billed on a recurring plan.
-why: under 14 words, what in the descriptor told you.
+why: under 14 words, what in the descriptor told you.\ndomain: the brand's main website domain (e.g. \"netflix.com\", \"dstv.com\") if you are confident, else null.
 Never invent a brand you cannot justify from the text; use null and confidence under 0.4 instead.`;
 
 const SCHEMA = {
@@ -32,6 +33,7 @@ const SCHEMA = {
       category: { type: "STRING", enum: ["subscription", "utility", "shopping", "transfer", "food", "transport", "other"] },
       likelySubscription: { type: "BOOLEAN" },
       why: { type: "STRING" },
+      domain: { type: "STRING", nullable: true },
       confidence: { type: "NUMBER" },
     },
     required: ["descriptor", "vendor", "category", "likelySubscription", "why", "confidence"],
@@ -88,7 +90,7 @@ export async function identifyVendors(descriptors: string[]): Promise<{ ids: Map
         chunk.forEach((d, n) => {
           const hit = arr.find((a) => a.descriptor === d) || arr[n];
           const v: VendorId = hit
-            ? { descriptor: d, vendor: hit.vendor || null, category: hit.category, likelySubscription: !!hit.likelySubscription, why: (hit.why || "").slice(0, 120), confidence: Math.max(0, Math.min(1, hit.confidence ?? 0.5)), by: "gemini" }
+            ? { descriptor: d, vendor: hit.vendor || null, category: hit.category, likelySubscription: !!hit.likelySubscription, why: (hit.why || "").slice(0, 120), domain: hit.domain || null, confidence: Math.max(0, Math.min(1, hit.confidence ?? 0.5)), by: "gemini" }
             : identifyWithRules(d);
           memo.set(d, v);
           ids.set(d, v);

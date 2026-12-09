@@ -1,4 +1,7 @@
-import { logoFor } from "@/lib/logos";
+"use client";
+
+import { useState } from "react";
+import { faviconFor, logoFor } from "@/lib/logos";
 
 // Shared brand pieces.
 
@@ -30,12 +33,17 @@ export function Wordmark({ invert = false }: { invert?: boolean }) {
   );
 }
 
-// Brand logo in a soft tile, falling back to the first letter.
-export function Logo({ name, alt, size = 34, className = "" }: { name: string; alt?: string | null; size?: number; className?: string }) {
-  const src = logoFor(name, alt);
+// Brand logo in a soft tile: static logo, else the company's site icon, else the first letter.
+export function Logo({ name, alt, domain, size = 34, className = "" }: { name: string; alt?: string | null; domain?: string | null; size?: number; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  const src = logoFor(name, alt) || (!broken ? faviconFor(domain) : null);
   return (
     <span className={"logo " + className} style={{ width: size, height: size, borderRadius: size * 0.3 }}>
-      {src ? <img src={src} alt="" width={size * 0.58} height={size * 0.58} /> : <b style={{ fontSize: size * 0.42 }}>{name.replace(/[^A-Za-z]/g, "")[0] || "?"}</b>}
+      {src ? (
+        <img src={src} alt="" width={size * 0.58} height={size * 0.58} onError={() => setBroken(true)} referrerPolicy="no-referrer" />
+      ) : (
+        <b style={{ fontSize: size * 0.42 }}>{name.replace(/[^A-Za-z]/g, "")[0] || "?"}</b>
+      )}
     </span>
   );
 }

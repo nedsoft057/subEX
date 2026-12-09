@@ -23,6 +23,7 @@ function version(name: string) {
 }
 
 let ranked: string[] = [];
+export const lastModels = () => ranked;
 const blocked = new Set<string>(); // models that refused this key (retired / not for new users)
 let coolUntil = 0; // after a rate limit, skip AI for a short while instead of hammering
 
@@ -123,24 +124,20 @@ export async function gemini(prompt: string, opts: GenOpts = {}): Promise<string
         thinking = false; // model does not accept this thinking option
         continue;
       }
-      if (res.status === 429) {
-        // one short wait, then try the next Flash model (separate quota), then give up fast
-        if (attempt === 0) {
-          await new Promise((r) => setTimeout(r, 1500));
-          continue;
-        }
+      if (res.status === 429 || res.status >= 500) {
+        // busy or rate limited: move to the next Flash model (separate capacity and quota) before giving up
         const next = ranked.find((m) => m !== model && !triedModels.includes(m));
-        if (next && triedModels.length < 2) {
+        if (next && triedModels.length < 3) {
           triedModels.push(model);
           model = next;
           continue;
         }
-        coolUntil = Date.now() + 60_000;
-        throw new RateLimitError("Gemini free-tier limit reached for now, using rules for this run");
-      }
-      if (res.status >= 500 && attempt < 2) {
-        await new Promise((r) => setTimeout(r, 1000));
-        continue;
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
+        if (res.status === 429) coolUntil = Date.now() + 60_000;
+        throw new RateLimitError(res.status === 429 ? "Gemini free-tier limit reached for now" : "Gemini is busy right now");
       }
       throw new Error(`Gemini ${res.status} (${model}): ${errText.slice(0, 200)}`);
     }

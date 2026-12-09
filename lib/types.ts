@@ -43,6 +43,7 @@ export type BankStream = {
   vendor?: string; // who it really is, identified by AI or rules
   vendorBy?: "gemini" | "rules";
   vendorWhy?: string;
+  domain?: string | null;
   currency: string;
   cycle: Cycle;
   last_amount: number;
@@ -74,6 +75,7 @@ export type Reconciled = {
   monthlyNgn: number; // contribution to monthly spend, 0 if not being charged
   emailIds: string[];
   streamId: string | null;
+  domain?: string | null;
   nextDate: string | null;
 };
 

@@ -56,7 +56,10 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
   const extracted = await extractAll(emails);
   const used = new Set(extracted.map((e) => e.extractor));
   const failed = extracted.filter((e) => e.error);
-  if (failed.length) warnings.push(`${failed.length} email(s) fell back to the rule-based extractor: ${failed[0].error}`);
+  if (failed.length)
+    warnings.push(
+      `Gemini was ${/busy|503/i.test(failed[0].error || "") ? "busy" : /limit|429/i.test(failed[0].error || "") ? "at its free-tier limit" : "unavailable"}, so ${failed.length} of ${extracted.length} emails were read by the basic rules and may be less accurate. Tap Run again in a minute to retry them with AI.`,
+    );
 
   const items = reconcile(extracted, streams, fx, tolerance, o.today);
   const monthlyNgn = items.reduce((s, i) => s + i.monthlyNgn, 0);

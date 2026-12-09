@@ -1,6 +1,7 @@
 import type { BankStream, ExtractedEmail, FxInfo, Reconciled, Status } from "./types";
 import { MATCH_THRESHOLD, normalizeVendor, vendorScore } from "./fuzzy";
 import { convert, toMonthly } from "./fx";
+import { domainFromSender } from "./logos";
 
 const DAY = 86400000;
 const d = (s: string) => new Date(s + "T00:00:00Z").getTime();
@@ -71,13 +72,15 @@ export function reconcile(
   groups.forEach((g, gi) => {
     const by = (k: string) => g.emails.filter((e) => e.data.kind === k);
     const receipt = latest(by("receipt"));
+    const withAmount = (list: ExtractedEmail[]) => latest(list.filter((e) => e.data.amount != null));
     const change = latest(by("price_change"));
     const trial = latest(by("trial_started"));
     const failed = latest(by("payment_failed"));
     const reasons: string[] = [];
 
     // What should the bank be charging?
-    let exp = receipt?.data;
+    // expected price: latest receipt that states an amount, else any email that does
+    let exp = withAmount(by("receipt"))?.data;
     if (change?.data.amount != null) {
       const eff = change.data.next_date;
       if (!eff || eff <= today) {
@@ -85,8 +88,8 @@ export function reconcile(
         reasons.push(`Price change email says ${fmt(change.data.amount, change.data.currency || "USD")} from ${eff || "now"}, so that is the expected price.`);
       }
     }
-    if (!exp && trial) exp = trial.data;
-    if (!exp && failed) exp = failed.data;
+    if (!exp && trial?.data.amount != null) exp = trial.data;
+    if (!exp) exp = withAmount(by("payment_failed"))?.data ?? withAmount(g.emails)?.data;
     const expected =
       exp && exp.amount != null
         ? { amount: exp.amount, currency: exp.currency || "USD", cycle: exp.cycle === "unknown" ? ("monthly" as const) : exp.cycle }
@@ -98,6 +101,7 @@ export function reconcile(
       name: g.name,
       expected,
       emailIds: g.emails.map((e) => e.email.id),
+      domain: g.emails.map((e) => domainFromSender(e.email.from)).find((d) => d && !/^(google|apple|paystack|flutterwave|stripe|paypal)\./.test(d)) ?? null,
     };
 
     if (!m) {
@@ -200,6 +204,7 @@ export function reconcile(
       emailIds: [],
       streamId: s.id,
       nextDate: s.predicted_next || null,
+      domain: s.domain ?? null,
     };
     // The statement alone can show a price increase: the latest charge jumped
     // well past the previous one (beyond what FX movement explains).

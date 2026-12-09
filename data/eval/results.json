@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-09T09:13:31.288Z",
+  "ranAt": "2026-12-09T16:05:46.012Z",
   "cases": 26,
   "rules": {
     "extractor": "rules",
@@ -108,7 +108,7 @@
           "cycle": false
         },
         "allOk": false,
-        "ms": 2
+        "ms": 1
       },
       {
         "id": "d02",
@@ -143,7 +143,7 @@
           "cycle": true
         },
         "allOk": false,
-        "ms": 0
+        "ms": 1
       },
       {
         "id": "d03",
@@ -293,7 +293,7 @@
           "cycle": true
         },
         "allOk": true,
-        "ms": 1
+        "ms": 0
       },
       {
         "id": "d07",
@@ -582,7 +582,7 @@
           "cycle": true
         },
         "allOk": true,
-        "ms": 0
+        "ms": 1
       },
       {
         "id": "e15",
@@ -655,7 +655,7 @@
           "cycle": true
         },
         "allOk": true,
-        "ms": 1
+        "ms": 0
       },
       {
         "id": "e17",

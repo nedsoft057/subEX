@@ -199,7 +199,7 @@ export default function Dashboard() {
   const lab = (st: Status) => (st === "receipt_only" && bank === "none" ? "Inbox only" : st === "ghost_charge" && inbox === "none" ? "Recurring" : LABEL[st]);
   const items = data?.items || [];
   const emailsById = useMemo(() => new Map((data?.emails || []).map((e) => [e.email.id, e])), [data]);
-  const flagged = items.filter((i) => actionable(i.status) && i.status !== "missed_payment");
+  const flagged = items.filter((i) => actionable(i.status));
   const fxCost = items
     .filter((i) => i.status === "matched" && i.gapPct && i.gapPct > 0 && i.charged && i.expected && i.charged.currency !== i.expected.currency)
     .reduce((s, i) => s + (i.monthlyNgn * i.gapPct!) / (1 + i.gapPct!), 0);
@@ -469,13 +469,13 @@ export default function Dashboard() {
 
             <section className="kpis">
               <div className="kpi">
-                <small>Active</small>
-                <b>{data.totals.active}</b>
-                <span>subscriptions charging</span>
+                <small>{bank === "none" ? "Found" : "Active"}</small>
+                <b>{bank === "none" ? items.length : data.totals.active}</b>
+                <span>{bank === "none" ? "subscriptions in your inbox" : "subscriptions charging"}</span>
               </div>
               <div className="kpi">
                 <small>Needs attention</small>
-                <b className="red">{data.totals.flagged}</b>
+                <b className="red">{flagged.length}</b>
                 <span>subscriptions to look at</span>
               </div>
               <div className="kpi">
@@ -505,7 +505,7 @@ export default function Dashboard() {
                   <div className="up-row">
                     {up.map((i) => (
                       <button key={i.id} className="up-card" onClick={() => setSel(i.id)}>
-                        <Logo name={i.name} alt={data.streams.find((s) => s.id === i.streamId)?.merchant} size={30} />
+                        <Logo name={i.name} alt={data.streams.find((s) => s.id === i.streamId)?.merchant} domain={i.domain} size={30} />
                         <span>
                           <b>{i.name}</b>
                           <small>{nice(i.nextDate)}</small>
@@ -543,10 +543,10 @@ export default function Dashboard() {
                 return (
                   <button key={it.id} className={"lt-row" + (sel === it.id ? " sel" : "")} style={{ animationDelay: `${idx * 40}ms` }} onClick={() => setSel(it.id)}>
                     <span className="lt-name">
-                      <Logo name={it.name} alt={st?.merchant} size={36} />
+                      <Logo name={it.name} alt={st?.merchant} domain={it.domain} size={36} />
                       <span>
                         <b>{it.name}</b>
-                        <small>{st && st.merchant !== it.name ? st.merchant : it.expected ? it.expected.cycle : "card only"}</small>
+                        <small>{st && st.merchant !== it.name ? st.merchant : it.expected && it.expected.cycle !== "unknown" ? it.expected.cycle : it.streamId ? "card only" : `${it.emailIds.length} email${it.emailIds.length === 1 ? "" : "s"}`}</small>
                       </span>
                     </span>
                     <span className="lt-cell">
@@ -761,7 +761,7 @@ function Drawer({
               {LABEL[it.status]}
             </span>
             <h3 className="dr-title">
-              <Logo name={it.name} alt={stream?.merchant} size={34} />
+              <Logo name={it.name} alt={stream?.merchant} domain={it.domain} size={34} />
               {it.name}
             </h3>
           </div>

@@ -1,4 +1,5 @@
 import results from "@/data/eval/results.json";
+import { LiveEval } from "./live-eval";
 
 type Row = {
   id: string;
@@ -87,7 +88,7 @@ export default function Testing() {
               <p style={{ fontSize: 13 }}>Engine verdicts on the demo: <b>{g.endToEnd.correct}/{g.endToEnd.total}</b> correct</p>
             </>
           ) : (
-            <p style={{ fontSize: 14 }}>Not run on this deployment yet. Set <span className="mono">GEMINI_API_KEY</span> and run <span className="mono">npm run eval</span>.</p>
+            <LiveEval rules={r} rulesVendors={R.vendors?.rules} />
           )}
         </div>
       </div>
@@ -168,7 +169,7 @@ export default function Testing() {
                   <p className="by">right vendor · {R.vendors.gemini.subCorrect}/{R.vendors.gemini.n} right subscription call</p>
                 </>
               ) : (
-                <p style={{ fontSize: 14 }}>Not run yet. Set <span className="mono">GEMINI_API_KEY</span> and run <span className="mono">npm run eval</span>.</p>
+                <p style={{ fontSize: 14 }}>Use &quot;Run the AI eval now&quot; above; it scores these lines too.</p>
               )}
             </div>
           </div>
