@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
     gemini: geminiReady() ? geminiModel() : null,
     google: googleReady(),
     gmailConnected: Boolean(req.cookies.get("cc_gmail")?.value),
+    gmailSend: req.cookies.get("cc_gsend")?.value === "1",
     plaid: plaidReady(),
   });
 }

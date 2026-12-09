@@ -7,10 +7,12 @@ import { leakNgn, reconcile } from "./reconcile";
 import { demoStreams } from "./demo-bank";
 import { fetchReceipts } from "./gmail";
 import { createSandboxItem, fetchStreams } from "./plaid";
+import { streamsFromStatement } from "./statement";
 
 export type RunOpts = {
   inbox: "demo" | "gmail";
-  bank: "demo" | "plaid";
+  bank: "demo" | "plaid" | "csv";
+  csv?: string;
   gmailToken?: string;
   plaidToken?: string;
   today?: string;
@@ -30,7 +32,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
   }
 
   let streams: BankStream[] = demoStreams(fx);
-  let bankSrc: "demo" | "plaid" = "demo";
+  let bankSrc: "demo" | "plaid" | "csv" = "demo";
   let newPlaidToken: string | undefined;
   if (o.bank === "plaid") {
     const token = o.plaidToken || (newPlaidToken = await createSandboxItem());
@@ -38,6 +40,17 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
     bankSrc = "plaid";
     if (inboxSrc === "demo")
       warnings.push("Plaid sandbox merchants are synthetic US test data, so most will show as ghost charges against the demo inbox. Connect Gmail or use the demo card to see matches.");
+  }
+
+  let statement: { rows: number; skipped: number; vendorsBy: string } | undefined;
+  if (o.bank === "csv") {
+    if (!o.csv) throw new Error("No statement uploaded");
+    const r = await streamsFromStatement(o.csv);
+    streams = r.streams;
+    bankSrc = "csv";
+    statement = { rows: r.rows, skipped: r.skipped, vendorsBy: r.extractor };
+    if (r.vendorError) warnings.push(`Vendor identification fell back to rules: ${r.vendorError}`);
+    if (!streams.length) warnings.push("No recurring charges found in that statement.");
   }
 
   const extracted = await extractAll(emails);
@@ -56,6 +69,7 @@ export async function runPipeline(o: RunOpts): Promise<PipelineResult & { newPla
       fx,
       tolerance,
       warnings,
+      statement,
     },
     emails: extracted,
     streams,

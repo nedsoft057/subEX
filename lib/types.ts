@@ -40,6 +40,9 @@ export type BankTxn = { date: string; amount: number };
 export type BankStream = {
   id: string;
   merchant: string; // as it appears on the statement
+  vendor?: string; // who it really is, identified by AI or rules
+  vendorBy?: "gemini" | "rules";
+  vendorWhy?: string;
   currency: string;
   cycle: Cycle;
   last_amount: number;
@@ -77,12 +80,13 @@ export type Reconciled = {
 export type PipelineResult = {
   meta: {
     inbox: "demo" | "gmail";
-    bank: "demo" | "plaid";
+    bank: "demo" | "plaid" | "csv";
     extractor: "gemini" | "rules" | "mixed";
     model: string | null;
     fx: FxInfo;
     tolerance: number;
     warnings: string[];
+    statement?: { rows: number; skipped: number; vendorsBy: string };
   };
   emails: ExtractedEmail[];
   streams: BankStream[];

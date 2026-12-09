@@ -1,6 +1,7 @@
 import type { RawEmail } from "./types";
 
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+// readonly to find receipts and read support replies; send so the agent can send what the user approved.
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send";
 export const GMAIL_QUERY =
   'newer_than:6m (category:purchases OR subject:(receipt OR invoice OR subscription OR "payment declined" OR "payment failed" OR "free trial" OR "price"))';
 
@@ -38,7 +39,7 @@ export async function exchangeCode(code: string, origin: string) {
     }),
   });
   if (!res.ok) throw new Error(`token exchange ${res.status}`);
-  return (await res.json()) as { access_token: string; expires_in: number };
+  return (await res.json()) as { access_token: string; expires_in: number; scope?: string };
 }
 
 type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[] };
@@ -103,4 +104,54 @@ export async function fetchReceipts(token: string, max = 30): Promise<RawEmail[]
     });
   }
   return out;
+}
+
+// ---------- agent mail: send approved messages and read replies ----------
+
+function b64url(s: string) {
+  return Buffer.from(s, "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function encodeHeader(v: string) {
+  return /[^\x20-\x7e]/.test(v) ? `=?UTF-8?B?${Buffer.from(v, "utf8").toString("base64")}?=` : v;
+}
+
+export async function sendMail(token: string, m: { to: string; subject: string; body: string; threadId?: string; inReplyTo?: string }) {
+  const lines = [
+    `To: ${m.to}`,
+    `Subject: ${encodeHeader(m.subject)}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+    ...(m.inReplyTo ? [`In-Reply-To: ${m.inReplyTo}`, `References: ${m.inReplyTo}`] : []),
+    "",
+    m.body,
+  ];
+  const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ raw: b64url(lines.join("\r\n")), ...(m.threadId ? { threadId: m.threadId } : {}) }),
+  });
+  if (res.status === 401) throw new Error("GMAIL_AUTH");
+  if (res.status === 403) throw new Error("GMAIL_SCOPE");
+  if (!res.ok) throw new Error(`gmail send ${res.status}`);
+  return (await res.json()) as { id: string; threadId: string };
+}
+
+export async function threadReplies(token: string, threadId: string) {
+  const h = { authorization: `Bearer ${token}` };
+  const prof = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: h });
+  if (prof.status === 401) throw new Error("GMAIL_AUTH");
+  const me = ((await prof.json()) as { emailAddress?: string }).emailAddress?.toLowerCase() || "";
+  const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${threadId}?format=full`, { headers: h });
+  if (!r.ok) throw new Error(`gmail thread ${r.status}`);
+  const t = (await r.json()) as { messages: { id: string; internalDate: string; payload: Part & { headers: { name: string; value: string }[] } }[] };
+  return t.messages
+    .map((msg) => {
+      const hdr = (n: string) => msg.payload.headers.find((x) => x.name.toLowerCase() === n)?.value || "";
+      const { plain, html } = bodyOf(msg.payload);
+      const text = (plain || htmlToText(html)).split(/\n(On .+wrote:|-{2,} ?Original Message)/)[0].trim();
+      return { id: msg.id, from: hdr("from"), messageId: hdr("message-id"), at: new Date(Number(msg.internalDate)).toISOString(), body: text.slice(0, 6000) };
+    })
+    .filter((m) => !m.from.toLowerCase().includes(me));
 }

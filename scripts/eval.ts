@@ -11,6 +11,7 @@ import { vendorScore } from "../lib/fuzzy";
 import { reconcile } from "../lib/reconcile";
 import { demoStreams } from "../lib/demo-bank";
 import { geminiModel } from "../lib/llm";
+import { identifyWithRules, identifyVendors } from "../lib/vendors";
 
 // load .env.local / .env if present (tsx does not do this)
 for (const f of [".env.local", ".env"]) {
@@ -93,6 +94,21 @@ async function run(name: "rules" | "gemini") {
   };
 }
 
+type DCase = { descriptor: string; vendor: string | null; vendor_alts: string[]; subscription: boolean };
+const dcases: DCase[] = JSON.parse(readFileSync("data/eval/descriptors.json", "utf8"));
+
+async function runVendors(name: "rules" | "gemini") {
+  const ids = name === "rules" ? new Map(dcases.map((c) => [c.descriptor, identifyWithRules(c.descriptor)])) : (await identifyVendors(dcases.map((c) => c.descriptor))).ids;
+  const rows = dcases.map((c) => {
+    const got = ids.get(c.descriptor)!;
+    const vendorOk = c.vendor === null ? got.vendor === null : !!got.vendor && [c.vendor, ...c.vendor_alts].some((v) => vendorScore(v, got.vendor!) >= 85);
+    const subOk = got.likelySubscription === c.subscription;
+    return { descriptor: c.descriptor, expected: c.vendor, expectedSub: c.subscription, got: got.vendor, gotSub: got.likelySubscription, why: got.why, by: got.by, vendorOk, subOk };
+  });
+  process.stdout.write(rows.map((r) => (r.vendorOk ? "." : "x")).join("") + "\n");
+  return { extractor: name, n: rows.length, vendorCorrect: rows.filter((r) => r.vendorOk).length, subCorrect: rows.filter((r) => r.subOk).length, rows };
+}
+
 (async () => {
   const prev = existsSync("data/eval/results.json") ? JSON.parse(readFileSync("data/eval/results.json", "utf8")) : {};
   const out: Record<string, unknown> = { ranAt: new Date().toISOString(), cases: cases.length };
@@ -107,10 +123,22 @@ async function run(name: "rules" | "gemini") {
   } else {
     console.log("no GEMINI_API_KEY, skipping Gemini");
   }
+  console.log("vendor identification, rules");
+  const vend: Record<string, unknown> = { rules: await runVendors("rules") };
+  if (process.env.GEMINI_API_KEY) {
+    console.log("vendor identification, gemini");
+    vend.gemini = await runVendors("gemini");
+  } else if (prev.vendors?.gemini) vend.gemini = prev.vendors.gemini;
+  out.vendors = vend;
   writeFileSync("data/eval/results.json", JSON.stringify(out, null, 2));
   for (const k of ["rules", "gemini"] as const) {
     const r = out[k] as Awaited<ReturnType<typeof run>> | undefined;
     if (!r) continue;
+    void 0;
     console.log(`${k.padEnd(7)} fully correct ${r.fullyCorrect}/${r.n}  ` + FIELDS.map((f) => `${f} ${(r.field[f] * 100).toFixed(0)}%`).join("  ") + `  engine ${r.endToEnd.correct}/${r.endToEnd.total}`);
+  }
+  for (const k of ["rules", "gemini"]) {
+    const v = vend[k] as { vendorCorrect: number; subCorrect: number; n: number } | undefined;
+    if (v) console.log(`vendors ${k.padEnd(7)} right vendor ${v.vendorCorrect}/${v.n}  right subscription call ${v.subCorrect}/${v.n}`);
   }
 })();

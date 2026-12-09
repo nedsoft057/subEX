@@ -1,0 +1,148 @@
+[
+  {
+    "descriptor": "PAYSTACK*MLTCH 0291 LAGOS NG",
+    "vendor": "DStv",
+    "vendor_alts": [
+      "MultiChoice",
+      "GOtv",
+      "DStv (MultiChoice)"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "SQSP* INV29381 SQUARESPACE.CO",
+    "vendor": "Squarespace",
+    "vendor_alts": [],
+    "subscription": true
+  },
+  {
+    "descriptor": "GOOGLE *YouTubePremium g.co/helppay#",
+    "vendor": "YouTube Premium",
+    "vendor_alts": [
+      "YouTube"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "APPLE.COM/BILL ITUNES.COM IE",
+    "vendor": "Apple",
+    "vendor_alts": [
+      "Apple services",
+      "iCloud",
+      "Apple One"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "FLW*SHOWMAX NG",
+    "vendor": "Showmax",
+    "vendor_alts": [],
+    "subscription": true
+  },
+  {
+    "descriptor": "WEB PURCHASE ADOBE *PHOTOGPHY PLAN 800-833-6687",
+    "vendor": "Adobe",
+    "vendor_alts": [
+      "Adobe Creative Cloud"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "OPENAI *CHATGPT SUBSCR SAN FRANCISCO US",
+    "vendor": "ChatGPT",
+    "vendor_alts": [
+      "OpenAI",
+      "ChatGPT Plus"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "NETFLIX.COM 866-579-7172 CA",
+    "vendor": "Netflix",
+    "vendor_alts": [],
+    "subscription": true
+  },
+  {
+    "descriptor": "MSFT *<E0400Q2X7B> MSBILL.INFO",
+    "vendor": "Microsoft 365",
+    "vendor_alts": [
+      "Microsoft",
+      "Xbox"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "AMZN Mktp US*2K4LM0",
+    "vendor": "Amazon",
+    "vendor_alts": [
+      "Amazon Marketplace"
+    ],
+    "subscription": false
+  },
+  {
+    "descriptor": "PP*BOOKINGCOM 1234",
+    "vendor": "Booking.com",
+    "vendor_alts": [],
+    "subscription": false
+  },
+  {
+    "descriptor": "DD *DOORDASH DASHPASS",
+    "vendor": "DoorDash",
+    "vendor_alts": [
+      "DashPass"
+    ],
+    "subscription": true
+  },
+  {
+    "descriptor": "PAYSTACK*BOLTNG 7731",
+    "vendor": "Bolt",
+    "vendor_alts": [],
+    "subscription": false
+  },
+  {
+    "descriptor": "WEB PURCHASE CHOWDECK TECHNOLOGIES",
+    "vendor": "Chowdeck",
+    "vendor_alts": [],
+    "subscription": false
+  },
+  {
+    "descriptor": "POS PURCHASE SHOPRITE CALABAR MALL",
+    "vendor": "Shoprite",
+    "vendor_alts": [],
+    "subscription": false
+  },
+  {
+    "descriptor": "FLUTTERWAVE*PIGGYVEST SAVE",
+    "vendor": "PiggyVest",
+    "vendor_alts": [
+      "Piggyvest"
+    ],
+    "subscription": false
+  },
+  {
+    "descriptor": "NIP TRF TO CHIOMA OKAFOR / RENT CONTRIB",
+    "vendor": null,
+    "vendor_alts": [],
+    "subscription": false
+  },
+  {
+    "descriptor": "SMS ALERT CHARGES",
+    "vendor": null,
+    "vendor_alts": [],
+    "subscription": false
+  },
+  {
+    "descriptor": "WEB PURCHASE SPOTIFY P2C8A1F STOCKHOLM",
+    "vendor": "Spotify",
+    "vendor_alts": [],
+    "subscription": true
+  },
+  {
+    "descriptor": "CANVA* 04588-21 PRO SYDNEY AU",
+    "vendor": "Canva",
+    "vendor_alts": [
+      "Canva Pro"
+    ],
+    "subscription": true
+  }
+]

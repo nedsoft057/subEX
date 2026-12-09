@@ -12,8 +12,9 @@ export async function GET(req: NextRequest) {
   try {
     const tok = await exchangeCode(code, req.nextUrl.origin);
     const res = NextResponse.redirect(new URL("/?inbox=gmail", req.url));
-    // Read-only token, kept only in an httpOnly cookie, never stored server side.
+    // Token kept only in an httpOnly cookie, never stored server side.
     res.cookies.set("cc_gmail", tok.access_token, { httpOnly: true, secure: true, sameSite: "lax", maxAge: Math.min(tok.expires_in, 3600), path: "/" });
+    res.cookies.set("cc_gsend", tok.scope?.includes("gmail.send") ? "1" : "0", { httpOnly: true, secure: true, sameSite: "lax", maxAge: Math.min(tok.expires_in, 3600), path: "/" });
     res.cookies.delete("cc_state");
     return res;
   } catch {

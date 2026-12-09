@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExtractedEmail, PipelineResult, Reconciled, Status } from "@/lib/types";
 import { Logo, Wordmark } from "../components";
+import { CaseDrawer, CasesList, loadCases, saveCases, stateLabel } from "./agent-ui";
+import { defaultKind, factsFrom, type Case } from "@/lib/case";
 
 type Draft = { id: string; to: string; subject: string; body: string; by: string };
-type Svc = { gemini: string | null; google: boolean; gmailConnected: boolean; plaid: boolean };
+type Svc = { gemini: string | null; google: boolean; gmailConnected: boolean; gmailSend?: boolean; plaid: boolean };
+type Decision = "keep" | "cancel";
 type Stream = PipelineResult["streams"][number] & { note?: string };
 
 const LABEL: Record<Status, string> = {
@@ -60,7 +63,14 @@ function useCountUp(target: number, ms = 900) {
 export default function Dashboard() {
   const [svc, setSvc] = useState<Svc | null>(null);
   const [inbox, setInbox] = useState<"demo" | "gmail">("demo");
-  const [bank, setBank] = useState<"demo" | "plaid">("demo");
+  const [bank, setBank] = useState<"demo" | "plaid" | "csv">("demo");
+  const [csv, setCsv] = useState<{ name: string; text: string } | null>(null);
+  const [cases, setCases] = useState<Case[]>([]);
+  const [openCaseId, setOpenCaseId] = useState<string | null>(null);
+  const [showCases, setShowCases] = useState(false);
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [starting, setStarting] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<PipelineResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -71,6 +81,48 @@ export default function Dashboard() {
   const [drafting, setDrafting] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval>>();
+
+  useEffect(() => {
+    setCases(loadCases());
+    try {
+      setDecisions(JSON.parse(localStorage.getItem("subex.decisions.v1") || "{}"));
+      const st = sessionStorage.getItem("subex.csv");
+      if (st) {
+        setCsv(JSON.parse(st));
+        setBank("csv");
+      }
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  const updateCase = (c: Case) =>
+    setCases((all) => {
+      const next = all.some((x) => x.id === c.id) ? all.map((x) => (x.id === c.id ? c : x)) : [...all, c];
+      saveCases(next);
+      return next;
+    });
+  const decide = (id: string, d: Decision) =>
+    setDecisions((all) => {
+      const next = { ...all, [id]: d };
+      try {
+        localStorage.setItem("subex.decisions.v1", JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+
+  async function loadCsv(name: string, text: string) {
+    const v = { name, text };
+    setCsv(v);
+    try {
+      sessionStorage.setItem("subex.csv", JSON.stringify(v));
+    } catch {
+      /* too big for session storage, keep in memory */
+    }
+    setBank("csv");
+  }
 
   useEffect(() => {
     fetch("/api/status").then((r) => r.json()).then(setSvc).catch(() => {});
@@ -88,7 +140,7 @@ export default function Dashboard() {
     clearInterval(timer.current);
     timer.current = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 520);
     try {
-      const r = await fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank }) });
+      const r = await fetch("/api/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inbox, bank, csv: bank === "csv" ? csv?.text : undefined }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Something went wrong");
       setData(j);
@@ -99,7 +151,7 @@ export default function Dashboard() {
       clearInterval(timer.current);
       setLoading(false);
     }
-  }, [inbox, bank]);
+  }, [inbox, bank, csv]);
 
   useEffect(() => {
     run();
@@ -158,11 +210,46 @@ export default function Dashboard() {
       <div className="srcrow">
         <span>Card</span>
         <div className="seg2">
-          <button className={bank === "demo" ? "on" : ""} onClick={() => setBank("demo")}>Naira</button>
+          <button className={bank === "demo" ? "on" : ""} onClick={() => setBank("demo")}>Demo</button>
+          <button className={bank === "csv" ? "on" : ""} onClick={() => (csv ? setBank("csv") : fileRef.current?.click())}>
+            Statement
+          </button>
           <button className={bank === "plaid" ? "on" : ""} disabled={!svc?.plaid} title={svc?.plaid ? "" : "Plaid keys not set"} onClick={() => setBank("plaid")}>
             Plaid
           </button>
         </div>
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".csv,text/csv"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) loadCsv(f.name, await f.text());
+          e.target.value = "";
+        }}
+      />
+      <div className="csv-row">
+        {bank === "csv" && csv ? (
+          <>
+            <span className="csv-name">{csv.name}</span>
+            <button className="linkish" onClick={() => fileRef.current?.click()}>Replace</button>
+          </>
+        ) : (
+          <>
+            <button className="linkish" onClick={() => fileRef.current?.click()}>Upload bank CSV</button>
+            <button
+              className="linkish"
+              onClick={async () => {
+                const t = await (await fetch("/samples/naira-card-statement.csv")).text();
+                loadCsv("sample-naira-statement.csv", t);
+              }}
+            >
+              Try a sample statement
+            </button>
+          </>
+        )}
       </div>
       {inbox === "gmail" && (
         <button
@@ -191,6 +278,9 @@ export default function Dashboard() {
           </a>
           <button onClick={() => flagged.length && draft(flagged)} disabled={!flagged.length}>
             <i className="ic ic-draft" /> Drafts <span className="count">{flagged.length || ""}</span>
+          </button>
+          <button onClick={() => setShowCases(true)}>
+            <i className="ic ic-agent" /> Agent <span className="count agent">{cases.filter((c) => c.state !== "closed" && c.state !== "resolved").length || ""}</span>
           </button>
           <Link href="/testing">
             <i className="ic ic-test" /> Testing
@@ -401,6 +491,10 @@ export default function Dashboard() {
                         <i />
                         {LABEL[it.status]}
                       </span>
+                      {(() => {
+                        const cs = cases.find((c) => c.itemId === it.id && c.state !== "closed");
+                        return cs ? <span className="case-tag">{stateLabel(cs)}</span> : null;
+                      })()}
                     </span>
                   </button>
                 );
@@ -436,7 +530,53 @@ export default function Dashboard() {
           stream={data.streams.find((s) => s.id === selected.streamId) as Stream | undefined}
           onClose={() => setSel(null)}
           onDraft={() => draft([selected])}
+          decision={decisions[selected.id]}
+          onDecide={(d) => decide(selected.id, d)}
+          existing={cases.find((c) => c.itemId === selected.id && c.state !== "closed")}
+          starting={starting === selected.id}
+          onOpenCase={(id) => {
+            setSel(null);
+            setOpenCaseId(id);
+          }}
+          onStart={async () => {
+            const it = selected;
+            const stream = data.streams.find((s) => s.id === it.streamId);
+            const emails = it.emailIds.map((id) => emailsById.get(id)!).filter(Boolean);
+            const d = decisions[it.id];
+            const kind = d === "cancel" ? "cancel" : defaultKind(it.status, d === "keep" ? true : d === "cancel" ? false : undefined);
+            const facts = factsFrom(it, stream, emails);
+            setStarting(it.id);
+            try {
+              const r = await fetch("/api/agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "open", facts, kind }) });
+              const j = (await r.json()) as { subject: string; body: string; by: "gemini" | "rules"; error?: string };
+              if (!r.ok) throw new Error(j.error);
+              const id = Math.random().toString(36).slice(2, 10);
+              const t = new Date().toISOString();
+              updateCase({ id, itemId: it.id, vendor: it.name, kind, facts, to: "", messages: [{ id: id + "m", role: "agent", subject: j.subject, body: j.body, at: t, status: "draft", by: j.by }], state: "drafting", createdAt: t });
+              setSel(null);
+              setOpenCaseId(id);
+            } catch (e) {
+              setErr(String((e as Error).message));
+            } finally {
+              setStarting(null);
+            }
+          }}
         />
+      )}
+
+      {showCases && (
+        <CasesList
+          cases={cases}
+          onClose={() => setShowCases(false)}
+          onOpen={(id) => {
+            setShowCases(false);
+            setOpenCaseId(id);
+          }}
+        />
+      )}
+
+      {openCaseId && cases.find((c) => c.id === openCaseId) && (
+        <CaseDrawer c={cases.find((c) => c.id === openCaseId)!} gmailSend={!!svc?.gmailSend} onChange={updateCase} onClose={() => setOpenCaseId(null)} />
       )}
 
       {drafts && (
@@ -499,7 +639,31 @@ export default function Dashboard() {
   );
 }
 
-function Drawer({ it, emails, stream, onClose, onDraft }: { it: Reconciled; emails: ExtractedEmail[]; stream?: Stream; onClose: () => void; onDraft: () => void }) {
+function Drawer({
+  it,
+  emails,
+  stream,
+  onClose,
+  onDraft,
+  decision,
+  onDecide,
+  existing,
+  starting,
+  onStart,
+  onOpenCase,
+}: {
+  it: Reconciled;
+  emails: ExtractedEmail[];
+  stream?: Stream;
+  onClose: () => void;
+  onDraft: () => void;
+  decision?: Decision;
+  onDecide: (d: Decision) => void;
+  existing?: Case;
+  starting: boolean;
+  onStart: () => void;
+  onOpenCase: (id: string) => void;
+}) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -600,9 +764,53 @@ function Drawer({ it, emails, stream, onClose, onDraft }: { it: Reconciled; emai
           </>
         )}
 
-        {ACTIONABLE.includes(it.status) && (
+        {it.charged && it.status !== "missed_payment" && (
+          <div className="agent-box">
+            <h4>Hand it to the agent</h4>
+            {existing ? (
+              <button className="btn-dark2 wide" onClick={() => onOpenCase(existing.id)}>
+                Open the case · {stateLabel(existing)}
+              </button>
+            ) : (
+              <>
+                <div className="still">
+                  <span>Still using {it.name}?</span>
+                  <div className="seg2">
+                    <button className={decision === "keep" ? "on" : ""} onClick={() => onDecide("keep")}>
+                      Yes, keep it
+                    </button>
+                    <button className={decision === "cancel" ? "on" : ""} onClick={() => onDecide("cancel")}>
+                      No, cancel
+                    </button>
+                  </div>
+                </div>
+                {(() => {
+                  const kind = decision === "cancel" ? "cancel" : it.status === "price_hike" ? "negotiate" : it.status === "matched" && decision !== "keep" ? null : it.status === "matched" ? null : "cancel";
+                  if (!kind) return <p className="by2">{decision === "keep" ? "Healthy and in use. Nothing for the agent to do." : "Tell subEX if you still use it."}</p>;
+                  return (
+                    <>
+                      <p className="agent-plan">
+                        {kind === "negotiate"
+                          ? `The agent will write to ${it.name} support with your tenure and the exact old and new price, ask for your old price or a loyalty offer, then read each reply and plan the next move.`
+                          : it.status === "ghost_charge"
+                            ? "The agent will ask the merchant what this charge is, and ask to cancel and refund it if you never authorised it."
+                            : it.status === "trial_converted"
+                              ? "The agent will ask to cancel now and refund the charge since your trial ended."
+                              : `The agent will ask ${it.name} to cancel at the end of this billing period and confirm in writing.`}
+                      </p>
+                      <button className="btn-dark2 wide" disabled={starting} onClick={onStart}>
+                        {starting ? "Writing the first message…" : kind === "negotiate" ? "Start negotiation" : "Start cancellation"}
+                      </button>
+                    </>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+        )}
+        {it.status === "missed_payment" && (
           <button className="btn-dark2 wide" onClick={onDraft}>
-            {it.status === "price_hike" ? "Draft negotiation" : it.status === "missed_payment" ? "How to fix it" : "Draft cancellation"}
+            How to fix it
           </button>
         )}
       </aside>

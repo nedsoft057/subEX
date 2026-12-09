@@ -50,7 +50,9 @@ export function reconcile(
   const pairs: { g: number; s: number; score: number }[] = [];
   groups.forEach((g, gi) =>
     streams.forEach((s, si) => {
-      const score = Math.max(...[g.name, ...g.emails.map((e) => e.email.from)].map((n) => vendorScore(n, s.merchant)));
+      const names = [g.name, ...g.emails.map((e) => e.email.from)];
+      const targets = [s.merchant, ...(s.vendor ? [s.vendor] : [])];
+      const score = Math.max(...names.flatMap((n) => targets.map((t) => vendorScore(n, t))));
       if (score >= MATCH_THRESHOLD) pairs.push({ g: gi, s: si, score });
     }),
   );
@@ -124,7 +126,7 @@ export function reconcile(
     }
 
     const s = streams[m.s];
-    reasons.unshift(`Inbox "${g.name}" matched bank line "${s.merchant}" (vendor score ${m.score}/100).`);
+    reasons.unshift(`Inbox "${g.name}" matched bank line "${s.merchant}"${s.vendor ? ` (identified as ${s.vendor})` : ""}, vendor score ${m.score}/100.`);
     const charged = { amount: s.last_amount, currency: s.currency, date: s.last_date };
     const inExp = expected ? convert(s.last_amount, s.currency, expected.currency, fx) : null;
     const gap = expected && inExp != null ? (inExp - expected.amount) / expected.amount : null;
@@ -182,9 +184,10 @@ export function reconcile(
     if (sUsed.has(si)) return;
     out.push({
       id: "s-" + s.id,
-      name: s.merchant,
+      name: s.vendor || s.merchant,
       status: "ghost_charge",
       reasons: [
+        ...(s.vendor && s.vendor !== s.merchant ? [`"${s.merchant}" identified as ${s.vendor}${s.vendorWhy ? `: ${s.vendorWhy}` : ""}.`] : []),
         `Recurring charge on the card (${s.txns.length} payments since ${[...s.txns].sort((a, b) => a.date.localeCompare(b.date))[0]?.date}).`,
         "No receipt, trial, or price email for this merchant in the inbox. Could be a forgotten subscription or a bundled app store charge.",
       ],

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-09T05:55:03.907Z",
+  "ranAt": "2026-12-09T09:13:31.288Z",
   "cases": 26,
   "rules": {
     "extractor": "rules",
@@ -108,7 +108,7 @@
           "cycle": false
         },
         "allOk": false,
-        "ms": 1
+        "ms": 2
       },
       {
         "id": "d02",
@@ -178,7 +178,7 @@
           "cycle": false
         },
         "allOk": false,
-        "ms": 1
+        "ms": 0
       },
       {
         "id": "d04",
@@ -293,7 +293,7 @@
           "cycle": true
         },
         "allOk": true,
-        "ms": 0
+        "ms": 1
       },
       {
         "id": "d07",
@@ -617,7 +617,7 @@
           "cycle": false
         },
         "allOk": false,
-        "ms": 1
+        "ms": 0
       },
       {
         "id": "e16",
@@ -655,7 +655,7 @@
           "cycle": true
         },
         "allOk": true,
-        "ms": 0
+        "ms": 1
       },
       {
         "id": "e17",
@@ -1027,5 +1027,235 @@
         "ms": 0
       }
     ]
+  },
+  "vendors": {
+    "rules": {
+      "extractor": "rules",
+      "n": 20,
+      "vendorCorrect": 17,
+      "subCorrect": 16,
+      "rows": [
+        {
+          "descriptor": "PAYSTACK*MLTCH 0291 LAGOS NG",
+          "expected": "DStv",
+          "expectedSub": true,
+          "got": "Mltch",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": false,
+          "subOk": false
+        },
+        {
+          "descriptor": "SQSP* INV29381 SQUARESPACE.CO",
+          "expected": "Squarespace",
+          "expectedSub": true,
+          "got": "Squarespace",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": false
+        },
+        {
+          "descriptor": "GOOGLE *YouTubePremium g.co/helppay#",
+          "expected": "YouTube Premium",
+          "expectedSub": true,
+          "got": "YouTube Premium",
+          "gotSub": true,
+          "why": "Matched \"YouTube\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "APPLE.COM/BILL ITUNES.COM IE",
+          "expected": "Apple",
+          "expectedSub": true,
+          "got": "Apple",
+          "gotSub": true,
+          "why": "Matched \"APPLE.COM/BILL\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "FLW*SHOWMAX NG",
+          "expected": "Showmax",
+          "expectedSub": true,
+          "got": "Showmax",
+          "gotSub": true,
+          "why": "Matched \"SHOWMAX\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "WEB PURCHASE ADOBE *PHOTOGPHY PLAN 800-833-6687",
+          "expected": "Adobe",
+          "expectedSub": true,
+          "got": "Adobe",
+          "gotSub": true,
+          "why": "Matched \"ADOBE\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "OPENAI *CHATGPT SUBSCR SAN FRANCISCO US",
+          "expected": "ChatGPT",
+          "expectedSub": true,
+          "got": "ChatGPT",
+          "gotSub": true,
+          "why": "Matched \"OPENAI\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "NETFLIX.COM 866-579-7172 CA",
+          "expected": "Netflix",
+          "expectedSub": true,
+          "got": "Netflix",
+          "gotSub": true,
+          "why": "Matched \"NETFLIX\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "MSFT *<E0400Q2X7B> MSBILL.INFO",
+          "expected": "Microsoft 365",
+          "expectedSub": true,
+          "got": "Microsoft",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": false
+        },
+        {
+          "descriptor": "AMZN Mktp US*2K4LM0",
+          "expected": "Amazon",
+          "expectedSub": false,
+          "got": "Amazon",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "PP*BOOKINGCOM 1234",
+          "expected": "Booking.com",
+          "expectedSub": false,
+          "got": "Bookingcom",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": false,
+          "subOk": true
+        },
+        {
+          "descriptor": "DD *DOORDASH DASHPASS",
+          "expected": "DoorDash",
+          "expectedSub": true,
+          "got": "Dd Doordash Dashpass",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": false
+        },
+        {
+          "descriptor": "PAYSTACK*BOLTNG 7731",
+          "expected": "Bolt",
+          "expectedSub": false,
+          "got": "Boltng",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": false,
+          "subOk": true
+        },
+        {
+          "descriptor": "WEB PURCHASE CHOWDECK TECHNOLOGIES",
+          "expected": "Chowdeck",
+          "expectedSub": false,
+          "got": "Chowdeck Technologies",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "POS PURCHASE SHOPRITE CALABAR MALL",
+          "expected": "Shoprite",
+          "expectedSub": false,
+          "got": "Shoprite Calabar Mall",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "FLUTTERWAVE*PIGGYVEST SAVE",
+          "expected": "PiggyVest",
+          "expectedSub": false,
+          "got": "Piggyvest Save",
+          "gotSub": false,
+          "why": "Cleaned up the descriptor text",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "NIP TRF TO CHIOMA OKAFOR / RENT CONTRIB",
+          "expected": null,
+          "expectedSub": false,
+          "got": null,
+          "gotSub": false,
+          "why": "Looks like a transfer or bank charge",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "SMS ALERT CHARGES",
+          "expected": null,
+          "expectedSub": false,
+          "got": null,
+          "gotSub": false,
+          "why": "Looks like a transfer or bank charge",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "WEB PURCHASE SPOTIFY P2C8A1F STOCKHOLM",
+          "expected": "Spotify",
+          "expectedSub": true,
+          "got": "Spotify",
+          "gotSub": true,
+          "why": "Matched \"SPOTIFY\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        },
+        {
+          "descriptor": "CANVA* 04588-21 PRO SYDNEY AU",
+          "expected": "Canva",
+          "expectedSub": true,
+          "got": "Canva",
+          "gotSub": true,
+          "why": "Matched \"CANVA\"",
+          "by": "rules",
+          "vendorOk": true,
+          "subOk": true
+        }
+      ]
+    }
   }
 }
