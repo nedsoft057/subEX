@@ -10,10 +10,10 @@ type Svc = { gemini: string | null; google: boolean; gmailConnected: boolean; pl
 type Stream = PipelineResult["streams"][number] & { note?: string };
 
 const LABEL: Record<Status, string> = {
-  matched: "Healthy",
-  price_hike: "Price hike",
+  matched: "All good",
+  price_hike: "Price increase",
   trial_converted: "Trial converted",
-  ghost_charge: "Ghost charge",
+  ghost_charge: "Unexplained charge",
   missed_payment: "Payment failed",
   receipt_only: "Not on this card",
 };
@@ -187,7 +187,7 @@ export default function Dashboard() {
         </Link>
         <nav className="side-nav">
           <a className="on">
-            <i className="ic ic-ledger" /> Ledger
+            <i className="ic ic-ledger" /> Overview
           </a>
           <button onClick={() => flagged.length && draft(flagged)} disabled={!flagged.length}>
             <i className="ic ic-draft" /> Drafts <span className="count">{flagged.length || ""}</span>
@@ -230,7 +230,7 @@ export default function Dashboard() {
             </span>
           </div>
           <div className="db-title">
-            <h1>Ledger</h1>
+            <h1>Subscription overview</h1>
             <span>
               {data ? `${data.meta.inbox === "gmail" ? "Your Gmail" : "Demo inbox"} vs ${data.meta.bank === "plaid" ? "Plaid sandbox" : "demo naira card"}` : "Checking…"}
             </span>
@@ -264,14 +264,14 @@ export default function Dashboard() {
           <>
             <section className="hero-card">
               <div className="hc-left">
-                <small>Monthly subscriptions</small>
+                <small>Your monthly commitment</small>
                 <div className="hc-big">
                   {money(total)}
                   <em>/mo</em>
                 </div>
                 <div className="hc-sub">
                   ≈ {money(data.totals.monthlyUsd, "USD")} · {data.totals.active} active
-                  {data.totals.leakNgn > 0 && <span className="leak-pill">{money(leak)}/mo leaking</span>}
+                  {data.totals.leakNgn > 0 && <span className="leak-pill">{money(leak)}/mo potential excess</span>}
                 </div>
                 <div className="compo" aria-label="Monthly spend by verdict">
                   {byStatus.map((x, n) => (
@@ -289,10 +289,10 @@ export default function Dashboard() {
               </div>
               <div className="hc-right">
                 <div className="hc-action">
-                  <b>{flagged.length} charges need a fix</b>
-                  <p>subEX can write the negotiation, cancellation and refund emails with the exact numbers.</p>
+                  <b>{flagged.length} subscriptions need attention</b>
+                  <p>subEX can prepare the negotiation, cancellation and refund emails with the exact numbers. You review and send them.</p>
                   <button className="btn-white" disabled={!flagged.length || drafting} onClick={() => draft(flagged)}>
-                    {drafting ? "Drafting…" : "Draft all fixes"}
+                    {drafting ? "Preparing…" : "Prepare all emails"}
                   </button>
                 </div>
               </div>
@@ -305,37 +305,66 @@ export default function Dashboard() {
                 <span>subscriptions charging</span>
               </div>
               <div className="kpi">
-                <small>Flagged</small>
+                <small>Needs attention</small>
                 <b className="red">{data.totals.flagged}</b>
-                <span>need your attention</span>
+                <span>subscriptions to look at</span>
               </div>
               <div className="kpi">
-                <small>Leaking</small>
+                <small>Potential excess spend</small>
                 <b className="red">{money(data.totals.leakNgn)}</b>
-                <span>per month you can stop</span>
+                <span>per month worth a closer look</span>
               </div>
               <div className="kpi">
                 <small>Card FX spread</small>
                 <b>{money(fxCost)}</b>
-                <span>per month on healthy subs</span>
+                <span>per month on subscriptions that are all good</span>
               </div>
             </section>
 
+            {(() => {
+              const today = new Date().toISOString().slice(0, 10);
+              const up = items
+                .filter((i) => i.nextDate && i.nextDate >= today && i.monthlyNgn > 0 && i.status !== "missed_payment")
+                .sort((a, b) => a.nextDate!.localeCompare(b.nextDate!))
+                .slice(0, 4);
+              return up.length ? (
+                <section className="upcoming">
+                  <div className="up-head">
+                    <h2>Coming up</h2>
+                    <span>next renewals on your card</span>
+                  </div>
+                  <div className="up-row">
+                    {up.map((i) => (
+                      <button key={i.id} className="up-card" onClick={() => setSel(i.id)}>
+                        <Logo name={i.name} alt={data.streams.find((s) => s.id === i.streamId)?.merchant} size={30} />
+                        <span>
+                          <b>{i.name}</b>
+                          <small>{nice(i.nextDate)}</small>
+                        </span>
+                        <span className="up-amt">{i.charged ? money(i.charged.amount, i.charged.currency) : i.expected ? money(i.expected.amount, i.expected.currency) : ""}</span>
+                        <span className={"up-dot t-" + TONE[i.status]} />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null;
+            })()}
+
             <section className="ledger">
               <div className="ledger-top">
-                <h2>Inbox says vs card says</h2>
+                <h2>Expected vs actually charged</h2>
                 <div className="chips">
                   {(["all", "flagged", "ok"] as const).map((f) => (
                     <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
-                      {f === "all" ? `All ${items.length}` : f === "flagged" ? `Flagged ${items.filter((i) => ACTIONABLE.includes(i.status)).length}` : `Healthy ${items.filter((i) => i.status === "matched").length}`}
+                      {f === "all" ? `All ${items.length}` : f === "flagged" ? `Needs attention ${items.filter((i) => ACTIONABLE.includes(i.status)).length}` : `All good ${items.filter((i) => i.status === "matched").length}`}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="lt-head">
                 <span>Subscription</span>
-                <span>Inbox says</span>
-                <span>Card says</span>
+                <span>Expected</span>
+                <span>Actually charged</span>
                 <span>Gap</span>
                 <span>Verdict</span>
               </div>
@@ -352,12 +381,12 @@ export default function Dashboard() {
                       </span>
                     </span>
                     <span className="lt-cell">
-                      <small className="m-lbl">Inbox says</small>
+                      <small className="m-lbl">Expected</small>
                       {it.expected ? <b>{money(it.expected.amount, it.expected.currency)}</b> : <em>nothing</em>}
                       <small>{it.emailIds.length ? `${it.emailIds.length} email${it.emailIds.length > 1 ? "s" : ""}` : "no emails"}</small>
                     </span>
                     <span className="lt-cell">
-                      <small className="m-lbl">Card says</small>
+                      <small className="m-lbl">Actually charged</small>
                       {it.charged ? <b>{money(it.charged.amount, it.charged.currency)}</b> : <em>nothing</em>}
                       <small>
                         {it.charged ? nice(it.charged.date) : "no charge"}
@@ -393,7 +422,7 @@ export default function Dashboard() {
               </details>
             )}
             <footer className="db-foot">
-              <span>Built by Favour Ndukwu. Demo data is synthetic; seeded lines are labelled in each detail view.</span>
+              <span>Built by Favour Ndukwu. Demo data is synthetic and labelled in each detail view.</span>
               <Link href="/testing">How it is tested →</Link>
             </footer>
           </>
@@ -417,7 +446,7 @@ export default function Dashboard() {
             <div className="dr-head">
               <div>
                 <small>Drafts</small>
-                <h3>{drafting ? "Writing your emails" : `${drafts.length} ready to send`}</h3>
+                <h3>{drafting ? "Preparing your emails" : `${drafts.length} ready for review`}</h3>
               </div>
               <button className="x2" aria-label="Close" onClick={() => setDrafts(null)}>
                 ✕
@@ -500,24 +529,24 @@ function Drawer({ it, emails, stream, onClose, onDraft }: { it: Reconciled; emai
 
         <div className="dr-vs">
           <div>
-            <small>Inbox says</small>
+            <small>Expected</small>
             <b>{it.expected ? money(it.expected.amount, it.expected.currency) : "nothing"}</b>
           </div>
           <div className={"dr-gap" + (it.gapPct != null && it.gapPct > 0.06 ? " up" : "")}>{it.gapPct != null ? `${it.gapPct >= 0 ? "+" : ""}${(it.gapPct * 100).toFixed(1)}%` : "vs"}</div>
           <div>
-            <small>Card says</small>
+            <small>Actually charged</small>
             <b>{it.charged ? money(it.charged.amount, it.charged.currency) : "nothing"}</b>
           </div>
         </div>
 
-        <h4>Why subEX says this</h4>
+        <h4>Here&apos;s what we found</h4>
         <ol className="why">
           {it.reasons.map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ol>
 
-        {emails.length > 0 && <h4>What the AI read</h4>}
+        {emails.length > 0 && <h4>Email evidence</h4>}
         {emails.map((e) => (
           <div className="read" key={e.email.id}>
             <div className="read-top">
@@ -555,7 +584,7 @@ function Drawer({ it, emails, stream, onClose, onDraft }: { it: Reconciled; emai
 
         {stream && (
           <>
-            <h4>Card statement · {stream.merchant}</h4>
+            <h4>Actual card activity · {stream.merchant}</h4>
             <div className="spark-bars">
               {stream.txns.map((t, n) => (
                 <div key={n} className="sb">

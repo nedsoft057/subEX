@@ -17,13 +17,21 @@ type Scn = {
     | { kind: "empty"; query: string };
   bank: { rows: { m: string; d: string; a: string; hl?: boolean; dim?: boolean }[]; missing?: string };
   verdict: { label: string; tone: Tone; exp: string; got: string; conv?: string; gap: string; line: string; cta: string };
+  story: [string, string, string];
+  catchTitle: string;
+  catchBody: string;
+  catchCta: string;
   draft: { subject: string; body: string };
 };
 
 const SCENES: Scn[] = [
   {
     key: "hike",
-    tab: "Price hike",
+    tab: "Price increase",
+    story: ["You agreed to pay $9.99 a month.", "Your card was charged ₦17,636.", "That is $12.93 at today's rate. 29% more, well past what the exchange rate explains."],
+    catchTitle: "Unexpected price increases",
+    catchBody: "Your receipt says $9.99, but your card is being charged considerably more. subEX checks the exchange rate and looks for an actual pricing change.",
+    catchCta: "Draft a negotiation email",
     hint: "Adobe",
     merchant: "Adobe",
     inbox: {
@@ -45,7 +53,7 @@ const SCENES: Scn[] = [
         { m: "ADOBE *PHOTOGPHY PLAN", d: "14 Oct", a: "-₦14,106", dim: true },
       ],
     },
-    verdict: { label: "Price hike", tone: "red", exp: "$9.99", got: "₦17,636", conv: "≈ $12.93", gap: "+29.4%", line: "Above the 6% card FX allowance. No price email in your inbox.", cta: "Draft negotiation" },
+    verdict: { label: "Price increase", tone: "red", exp: "$9.99", got: "₦17,636", conv: "≈ $12.93", gap: "+29.4%", line: "Above the 6% card FX allowance. No price email in your inbox.", cta: "Draft negotiation" },
     draft: {
       subject: "Charged ₦17,636 instead of $9.99",
       body: "My receipts show $9.99 a month, but my card was charged ₦17,636 (about $12.93) on 14 Nov with no notice. Please refund the difference or restore my price.",
@@ -53,7 +61,11 @@ const SCENES: Scn[] = [
   },
   {
     key: "trial",
-    tab: "Forgotten trial",
+    tab: "Trial converted",
+    story: ["Your free trial ended on 20 Nov.", "Your card was charged ₦21,163 on 21 Nov.", "The trial quietly became a paid plan, and no receipt ever reached your inbox."],
+    catchTitle: "Forgotten free trials",
+    catchBody: "That free trial you signed up for weeks ago? It might have quietly become another monthly expense.",
+    catchCta: "Draft a cancellation and refund request",
     hint: "Canva",
     merchant: "Canva Pro",
     inbox: {
@@ -82,7 +94,11 @@ const SCENES: Scn[] = [
   },
   {
     key: "ghost",
-    tab: "Ghost charge",
+    tab: "Unexplained charge",
+    story: ["Your inbox has nothing from this merchant.", "Your card pays APPLE.COM/BILL ₦4,900 every month.", "Three months of a charge with no receipt, no trial and no explanation."],
+    catchTitle: "Unexplained recurring charges",
+    catchBody: "Money keeps leaving your account, but there is no matching subscription receipt in your inbox.",
+    catchCta: "Ask the merchant what you are paying for",
     hint: "Apple",
     merchant: "APPLE.COM/BILL",
     inbox: { kind: "empty", query: "apple.com bill" },
@@ -93,7 +109,7 @@ const SCENES: Scn[] = [
         { m: "APPLE.COM/BILL", d: "17 Sep", a: "-₦4,900", hl: true },
       ],
     },
-    verdict: { label: "Ghost charge", tone: "amber", exp: "Nothing", got: "₦4,900", conv: "every month", gap: "3×", line: "Recurring on your card, nowhere in your inbox.", cta: "Ask what this is" },
+    verdict: { label: "Unexplained", tone: "amber", exp: "Nothing", got: "₦4,900", conv: "every month", gap: "3×", line: "Recurring on your card, nowhere in your inbox.", cta: "Ask what this is" },
     draft: {
       subject: "Unrecognised recurring charge of ₦4,900",
       body: "I see a recurring charge of ₦4,900 from APPLE.COM/BILL every month since September and cannot find an account for it. What is it for? If unauthorised, please cancel it.",
@@ -102,6 +118,10 @@ const SCENES: Scn[] = [
   {
     key: "failed",
     tab: "Failed payment",
+    story: ["Notion emailed: your $10 payment was declined.", "Your card shows no Notion charge in December.", "Your naira card blocked a dollar payment. You have 14 days before the plan drops."],
+    catchTitle: "Failed payments",
+    catchBody: "Your subscription sent a payment notification, but your card did not complete the charge.",
+    catchCta: "See what needs attention",
     hint: "Notion",
     merchant: "Notion Plus",
     inbox: {
@@ -130,7 +150,11 @@ const SCENES: Scn[] = [
   },
   {
     key: "ok",
-    tab: "Healthy",
+    tab: "All good",
+    story: ["Your receipt says $21.50, VAT included.", "Your card was charged ₦30,359.", "That is $22.25 at today's rate. The 3.5% is your card's FX spread, not a price change."],
+    catchTitle: "Charges that actually make sense",
+    catchBody: "Not every difference is a problem. Sometimes the exchange rate explains it. subEX shows you the difference instead of raising a false alarm.",
+    catchCta: "See the breakdown",
     hint: "ChatGPT",
     merchant: "ChatGPT Plus",
     inbox: {
@@ -151,7 +175,7 @@ const SCENES: Scn[] = [
         { m: "NETFLIX.COM", d: "2 Dec", a: "-₦7,000", dim: true },
       ],
     },
-    verdict: { label: "Healthy", tone: "green", exp: "$21.50", got: "₦30,359", conv: "≈ $22.25", gap: "+3.5%", line: "Matches the receipt. The 3.5% is your card's FX spread.", cta: "Looks good" },
+    verdict: { label: "All good", tone: "green", exp: "$21.50", got: "₦30,359", conv: "≈ $22.25", gap: "+3.5%", line: "Matches the receipt. The 3.5% is your card's FX spread.", cta: "Looks good" },
     draft: {
       subject: "ChatGPT Plus is healthy",
       body: "Receipt and card agree. The AI read the $21.50 total with VAT, not the $20.00 subtotal, so no false alarm.",
@@ -159,7 +183,7 @@ const SCENES: Scn[] = [
   },
 ];
 
-const TICKER = ["Silent price hikes", "Forgotten trials", "Ghost charges", "Failed payments", "Card FX spread", "Nigerian VAT", "Gmail", "Plaid", "Gemini", "Naira and dollar"];
+const TICKER = ["Price increases", "Forgotten trials", "Unexplained charges", "Failed payments", "Exchange-rate differences", "Upcoming renewals", "VAT on receipts", "Naira and dollar", "Evidence for every verdict", "Emails ready to send"];
 
 function Status() {
   return (
@@ -200,7 +224,7 @@ function InboxPhone({ s }: { s: Scn }) {
               ))}
             </div>
             <div className="ai-chip">
-              <img src="/logos/gemini.svg" alt="" /> Gemini read this email
+              <span className="spark" /> AI read this email
             </div>
           </div>
         ) : (
@@ -282,7 +306,7 @@ function AppPhone({ s, idx }: { s: Scn; idx: number }) {
         <div className="sx-total">
           <small>Spending</small>
           <b>₦92,982<em>/mo</em></b>
-          <span className="leak-mini">₦36,646 leaking</span>
+          <span className="leak-mini">₦36,646 worth a closer look</span>
         </div>
         <div className={"verdict t-" + s.verdict.tone}>
           <div className="v-top">
@@ -294,12 +318,12 @@ function AppPhone({ s, idx }: { s: Scn; idx: number }) {
           </div>
           <div className="v-vs">
             <div>
-              <small>Inbox says</small>
+              <small>Expected</small>
               <b>{s.verdict.exp}</b>
             </div>
             <span className="v-gap">{s.verdict.gap}</span>
             <div>
-              <small>Bank says</small>
+              <small>Charged</small>
               <b>{s.verdict.got}</b>
               {s.verdict.conv && <small>{s.verdict.conv}</small>}
             </div>
@@ -335,7 +359,11 @@ function Stage() {
   }, [auto]);
   const s = SCENES[i];
   return (
-    <section className="stage-wrap" id="how">
+    <section className="stage-wrap" id="story">
+      <div className="stage-head">
+        <div className="eyebrow">Here&apos;s where things get interesting</div>
+        <h2>One subscription. Two different stories.</h2>
+      </div>
       <div className="tabs" role="tablist">
         {SCENES.map((x, n) => (
           <button
@@ -356,8 +384,9 @@ function Stage() {
       </div>
       <div className="stage">
         <div className="stage-inner" key={s.key}>
-          <div className="col-label l">What the email says</div>
-          <div className="col-label r">What the card says</div>
+          <div className="col-label l">What your inbox says</div>
+          <div className="col-label m">What subEX finds</div>
+          <div className="col-label r">What your card actually says</div>
           <InboxPhone s={s} />
           <svg className="beam left" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
             <path d="M0 20 H100" />
@@ -375,7 +404,12 @@ function Stage() {
           <BankPhone s={s} />
         </div>
       </div>
-      <p className="stage-cap">The middle phone is subEX. Left is your inbox, right is your card. Tap the middle one to open the real dashboard.</p>
+      <div className="story" key={"st" + s.key}>
+        <div className="story-line"><span className="sl-tag mail">Inbox</span>{s.story[0]}</div>
+        <div className="story-line"><span className="sl-tag card">Card</span>{s.story[1]}</div>
+        <div className={"story-line verdict-line t-" + s.verdict.tone}><span className="sl-tag sx">subEX</span>{s.story[2]}</div>
+      </div>
+      <p className="stage-cap">Watch subEX compare the receipt with the actual charge and explain where things don&apos;t add up. Tap the middle phone to open the dashboard.</p>
     </section>
   );
 }
@@ -383,10 +417,10 @@ function Stage() {
 function Flow() {
   // Inputs on the left, the engine in the middle, verdicts fanning out right.
   const outs: [string, string, number][] = [
-    ["Healthy", "#16a34a", 40],
-    ["Price hike", "#ea4b1f", 92],
+    ["All good", "#16a34a", 40],
+    ["Price increase", "#ea4b1f", 92],
     ["Trial converted", "#7c3aed", 144],
-    ["Ghost charge", "#c47f10", 196],
+    ["Unexplained charge", "#c47f10", 196],
     ["Payment failed", "#2563eb", 248],
     ["Not on this card", "#8b8b86", 300],
   ];
@@ -461,18 +495,23 @@ function Catches() {
   const s = CATCH[i];
   return (
     <section className="lp-sec catches" id="catches">
-      <div className="eyebrow">What it catches</div>
-      <h2>Five things your bank app will never tell you</h2>
+      <div className="eyebrow">Money you might be overlooking</div>
+      <h2>It&apos;s the little charges that deserve a closer look</h2>
       <div className="catch-grid">
         <div className="acc">
           {CATCH.map((x, n) => (
             <button key={x.key} className={"acc-item" + (n === i ? " on" : "")} onClick={() => setI(n)}>
               <span className="acc-title">
                 <Logo name={x.merchant} size={30} />
-                {x.tab}
+                {x.catchTitle}
                 <span className={"dot t-" + x.verdict.tone} />
               </span>
-              {n === i && <span className="acc-body">{x.verdict.line}</span>}
+              {n === i && (
+                <span className="acc-body">
+                  {x.catchBody}
+                  <span className="acc-cta">{x.catchCta} →</span>
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -532,32 +571,34 @@ export default function Landing() {
         <div className="nav-links">
           <a href="#how">How it works</a>
           <a href="#catches">What it catches</a>
-          <Link href="/testing">Testing</Link>
+          <a href="#testing">Testing</a>
         </div>
         <Link href="/app" className="nav-cta">
-          Open app
+          Open subEX
         </Link>
       </nav>
 
       <header className="lp-hero">
         <div className="hero-badge">
-          <span className="live" /> Built for naira cards paying dollar subscriptions
+          <span className="live" /> Your subscriptions, finally making sense
         </div>
         <h1>
-          Subscriptions that
+          You know what you signed up for.
           <br />
-          actually add up
+          <span className="h1-soft">Do you know what you&apos;re paying now?</span>
         </h1>
-        <p>subEX reads your receipts with AI, checks them against your card in naira and dollars, and flags every charge that does not match.</p>
+        <p>subEX compares your subscription receipts with actual card charges, so you can spot unexpected price increases, forgotten trials, unexplained charges and failed payments.</p>
         <div className="hero-ctas">
           <Link href="/app" className="btn-dark">
-            Open the dashboard
+            Explore your subscriptions
           </Link>
-          <a href="#how" className="btn-light">
+          <a href="#story" className="btn-light">
             See how it works
           </a>
         </div>
-        <small className="hero-small">Runs on a demo inbox and card. Connect Gmail when you are ready.</small>
+        <small className="hero-small">
+          <em>Built with naira and dollar subscriptions in mind.</em>
+        </small>
       </header>
 
       <div className="ticker" aria-hidden>
@@ -570,56 +611,77 @@ export default function Landing() {
 
       <Stage />
 
-      <section className="lp-sec">
+      <section className="lp-sec" id="how">
         <Reveal>
-          <div className="eyebrow">Under the hood</div>
+          <div className="eyebrow">From scattered information to actual answers</div>
           <h2>
-            Two sources of truth,
+            Your inbox knows what you agreed to.
             <br />
-            one verdict
+            Your card knows what happened.
           </h2>
         </Reveal>
-        <div className="cards3">
+        <div className="cards4">
           <Reveal className="fcard">
-            <b>Reads the email, not the subject line</b>
-            <p>Gemini pulls the real total, VAT included, and ignores subtotals, old prices and promos.</p>
+            <span className="step-n">01</span>
+            <b>Read your receipts</b>
+            <p>subEX uses AI to understand subscription receipts, billing updates, trial reminders and payment notifications in your inbox.</p>
             <div className="illo illo-mail">
-              <div className="row strike">
-                <span>Subtotal</span>
-                <span>$20.00</span>
-              </div>
-              <div className="row">
-                <span>VAT 7.5%</span>
-                <span>$1.50</span>
-              </div>
-              <div className="row hl">
-                <span>Total</span>
-                <span>$21.50</span>
-              </div>
+              <div className="row strike"><span>Subtotal</span><span>$20.00</span></div>
+              <div className="row"><span>VAT 7.5%</span><span>$1.50</span></div>
+              <div className="row hl"><span>Total</span><span>$21.50</span></div>
             </div>
           </Reveal>
           <Reveal className="fcard">
-            <b>Speaks naira and dollar</b>
-            <p>Every card charge is converted at today&apos;s rate, so FX spread never looks like a price hike.</p>
+            <span className="step-n">02</span>
+            <b>Check what actually left</b>
+            <p>It compares those details against recurring card charges, accounting for currency conversion so exchange-rate differences aren&apos;t mistaken for price increases.</p>
             <div className="illo illo-fx">
               <span className="fx-a">₦30,359</span>
-              <span className="fx-arrow">
-                <i />1 USD = ₦1,364
-              </span>
+              <span className="fx-arrow"><i />today&apos;s rate</span>
               <span className="fx-b">$22.25</span>
             </div>
           </Reveal>
           <Reveal className="fcard">
-            <b>Writes the fix for you</b>
-            <p>One tap drafts the negotiation, cancellation or refund email with the exact numbers.</p>
-            <div className="illo illo-draft">
-              <div className="mini-draft">
-                <i />
-                <i />
-                <i className="short" />
-              </div>
-              <span className="mini-btn">Draft</span>
+            <span className="step-n">03</span>
+            <b>Find what doesn&apos;t add up</b>
+            <p>Every subscription gets a verdict, with the evidence behind it. You can see what changed, what was charged and why something needs attention.</p>
+            <div className="illo illo-verdicts">
+              {SCENES.slice(0, 4).map((x) => (
+                <span key={x.key} className="vrow">
+                  <Logo name={x.merchant} size={22} />
+                  <b>{x.merchant}</b>
+                  <span className={"stamp-mini t-" + x.verdict.tone}>{x.verdict.label}</span>
+                </span>
+              ))}
             </div>
+          </Reveal>
+          <Reveal className="fcard">
+            <span className="step-n">04</span>
+            <b>Decide what to do next</b>
+            <p>Need to question a price increase, cancel a subscription or request a refund? subEX drafts the email with the relevant details. You review and send it yourself.</p>
+            <div className="illo illo-draft">
+              <div className="mini-draft"><i /><i /><i className="short" /></div>
+              <span className="mini-btn">Review</span>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <Catches />
+
+      <section className="lp-sec" id="tech">
+        <div className="tech-grid">
+          <Reveal>
+            <div className="eyebrow">Behind every verdict</div>
+            <h2>AI reads the context. The numbers do the talking.</h2>
+            <p className="lead">subEX combines AI-powered email extraction with a deterministic reconciliation engine.</p>
+            <ul className="ticks">
+              <li>Gemini understands receipts, billing changes, VAT, trial notices and payment notifications.</li>
+              <li>A matching engine compares what was extracted against recurring card transactions.</li>
+              <li>Live FX conversion separates currency movement from actual price changes.</li>
+              <li>Every verdict comes with an explanation you can inspect.</li>
+            </ul>
+            <p className="lead strong">No mysterious verdicts. You can see what subEX found and why.</p>
           </Reveal>
         </div>
         <Reveal>
@@ -627,62 +689,44 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      <Catches />
-
-      <section className="lp-sec">
-        <div className="eyebrow">Tested, not promised</div>
-        <h2>Numbers that hold up</h2>
-        <div className="stats">
-          <Reveal className="stat">
-            <b>26</b>
-            <span>hand-labelled emails the AI is scored on, failures included</span>
-          </Reveal>
-          <Reveal className="stat">
-            <b>6</b>
-            <span>verdicts, each with the reasons written out</span>
-          </Reveal>
-          <Reveal className="stat">
-            <b>0</b>
-            <span>emails sent without you pressing send</span>
-          </Reveal>
+      <section className="lp-sec" id="testing">
+        <div className="test-band">
+          <div>
+            <div className="eyebrow">Built to be questioned</div>
+            <h2>We test the misses, too.</h2>
+            <p className="lead">
+              Subscription emails aren&apos;t always straightforward. Some hide the actual merchant, bundle multiple purchases, include VAT or mention old promotional prices. That&apos;s why subEX has a labelled evaluation set and its own testing page.
+            </p>
+            <Link href="/testing" className="btn-dark sm">Explore the testing results</Link>
+          </div>
+          <div className="test-facts">
+            <Reveal className="tf"><b>26</b><span>labelled email cases</span></Reveal>
+            <Reveal className="tf"><b>6</b><span>possible subscription verdicts</span></Reveal>
+            <Reveal className="tf"><b>All</b><span>failed cases and known limits shown</span></Reveal>
+            <Reveal className="tf"><b>0</b><span>emails sent without your approval</span></Reveal>
+          </div>
         </div>
       </section>
 
-      <section className="quote">
-        <blockquote>
-          “Your bank knows what left.
+      <section className="quote closing">
+        <h2 className="close-h">
+          Your money leaves an account.
           <br />
-          Your inbox knows why.”
-        </blockquote>
-        <small>subEX reads both.</small>
-      </section>
-
-      <section className="lp-sec">
-        <div className="eyebrow">Try it</div>
-        <h2>See it run</h2>
-        <div className="cta-cards">
-          <div className="cta-card">
-            <small>Demo</small>
-            <b>Open the dashboard</b>
-            <p>A sample inbox and a naira card with a hidden price hike, a forgotten trial and two ghost charges. Find them.</p>
-            <Link href="/app" className="btn-dark sm">
-              Open app
-            </Link>
-          </div>
-          <div className="cta-card">
-            <small>Proof</small>
-            <b>Read how it&apos;s tested</b>
-            <p>The AI against a regex baseline on 26 labelled emails, every miss shown.</p>
-            <Link href="/testing" className="btn-light sm">
-              See the eval
-            </Link>
-          </div>
+          It shouldn&apos;t leave you guessing.
+        </h2>
+        <p>Bring your subscription emails and card activity together. See what&apos;s healthy, what changed and what deserves your attention. Stop losing track of your money, and the savings follow.</p>
+        <div className="hero-ctas">
+          <Link href="/app" className="btn-white2">Open subEX</Link>
+          <a href="https://github.com/nedsoft057/subEX" className="btn-outline">Explore the project on GitHub</a>
         </div>
       </section>
 
       <footer className="lp-foot">
         <div className="foot-top">
-          <Wordmark invert />
+          <div className="foot-brand">
+            <Wordmark invert />
+            <span>Your subscriptions, reconciled.</span>
+          </div>
           <div className="foot-cols">
             <div>
               <b>Product</b>
@@ -695,15 +739,9 @@ export default function Landing() {
               <Link href="/testing">Testing</Link>
               <a href="https://github.com/nedsoft057/subEX">GitHub</a>
             </div>
-            <div>
-              <b>Stack</b>
-              <span>Gemini</span>
-              <span>Gmail API</span>
-              <span>Plaid sandbox</span>
-            </div>
           </div>
         </div>
-        <small>Built by Favour Ndukwu for AI OpenBuild 2026. Demo data is synthetic and labelled.</small>
+        <small>Built by Favour Ndukwu for AI OpenBuild 2026. Demo data is synthetic and labelled. Real integrations have their own availability and limitations.</small>
       </footer>
     </div>
   );

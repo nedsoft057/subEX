@@ -2,9 +2,9 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "subEX: your inbox vs your bank",
+  title: "subEX: know what you are paying, and why it changed",
   description:
-    "subEX reads your subscription emails with AI, lines them up against your card statement, and catches silent price hikes, forgotten trials and ghost charges, FX included.",
+    "subEX compares your subscription receipts with actual card charges, so you can spot unexpected price increases, forgotten trials, unexplained charges and failed payments.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f3f3f1" };

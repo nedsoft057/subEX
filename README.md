@@ -1,19 +1,21 @@
 # subEX
 
-**Your inbox knows what you signed up for. Your bank knows what you actually paid. subEX puts the two side by side.**
+**Know what you're paying. Know why it changed.**
 
 Built by Favour Ndukwu for AI OpenBuild (Dec 2026).
 
-subEX reads subscription emails with an LLM, lines them up against the recurring charges on your card, and flags what does not agree: silent price hikes, free trials that quietly converted, ghost charges with no receipt, and failed payments. It is built for people paying dollar subscriptions with a naira card, where the bank amount never equals the receipt amount, so it compares the two through the live exchange rate and separates card FX spread from a real price change.
+You signed up for a $10 subscription. Your naira card gets charged ₦16,000. A few months later it's ₦20,000. Was it the exchange rate, a price increase, or a free trial that quietly became a paid plan? Your bank statement shows the charge but can't explain it. Your inbox has part of the story but doesn't know what actually left your account.
+
+subEX brings the two together. It uses AI to read subscription receipts, billing updates, trial notices and payment emails, compares them with recurring card charges (converting currency at the live rate so exchange-rate differences aren't mistaken for price increases), and gives every subscription a verdict with the evidence behind it. When something needs action, it prepares the negotiation, cancellation or refund email. You review and send it yourself.
 
 ## What it does
 
 | State | Meaning | Action |
 |---|---|---|
-| Healthy | Receipt and bank agree (after FX) | Shows what the card FX spread costs you |
-| Price hike | Bank charge is above the receipt price by more than the FX allowance | Drafts a negotiation email |
+| All good | Receipt and bank agree (after FX) | Shows what the card FX spread costs you |
+| Price increase | Bank charge is above the receipt price by more than the FX allowance | Drafts a negotiation email |
 | Trial converted | A free trial email, then card charges after the trial end date, no receipt | Drafts a cancel and refund email |
-| Ghost charge | Recurring card charge with no email at all | Drafts a "what is this charge?" email |
+| Unexplained charge | Recurring card charge with no email at all | Drafts a "what is this charge?" email |
 | Payment failed | A decline email after the last successful charge | Explains how to fix it |
 | Not on this card | Receipt exists but no matching card charge (PayPal, app store, other card) | Informational |
 
