@@ -27,14 +27,14 @@ subEX is a subscription auditor with an agent:
 | Price increase | Bank charge is above the receipt price by more than the FX allowance | Drafts a negotiation email |
 | Trial converted | A free trial email, then card charges after the trial end date, no receipt | Drafts a cancel and refund email |
 | Unexplained charge | Recurring card charge with no email at all | Drafts a "what is this charge?" email |
-| Payment failed | A decline email after the last successful charge | Explains how to fix it |
+| Payment failed | A decline email after the last successful charge | Fix payment link, or let it end (no email) |
 | Not on this card | Receipt exists but no matching card charge (PayPal, app store, other card) | Informational |
 
 ## How the AI is used
 
 0. **Vendor identification (Gemini, batched, JSON schema).** Each statement descriptor becomes a brand, a category, a subscription likelihood and a one-line reason. See `lib/vendors.ts` and `lib/statement.ts`.
 
-1. **Extraction and classification (Gemini 2.5 Flash, JSON schema output).** Each email is classified as `receipt`, `price_change`, `payment_failed`, `trial_started` or `not_subscription`, and the model returns vendor, total amount (incl. VAT), currency, cycle, dates, a short evidence quote and a confidence score. The prompt is in `lib/extract.ts`.
+1. **Extraction and classification (Gemini Flash, picked at runtime, JSON schema output).** Each email is classified as `receipt`, `price_change`, `payment_failed`, `trial_started` or `not_subscription`, and the model returns vendor, total amount (incl. VAT), currency, cycle, dates, a short evidence quote and a confidence score. The prompt is in `lib/extract.ts`.
 2. **Action drafting (Gemini).** For each flagged item the model writes a short email using only the facts the engine produced. Nothing is sent. See `lib/draft.ts`.
 3. **Matching is deliberately not AI.** Vendor matching (token set ratio + statement alias map), date matching (±3 days) and the state machine are deterministic so every verdict can be explained line by line in the UI. See `lib/fuzzy.ts` and `lib/reconcile.ts`.
 
@@ -57,12 +57,12 @@ The regex baseline reads `$20.00` here, which makes an honest ₦ charge look li
 - The eval also scores vendor identification on 20 labelled statement lines (`data/eval/descriptors.json`). Rules baseline: 17/20 right vendor, 16/20 right subscription call; it reads `PAYSTACK*MLTCH` as "Mltch".
 - `npm test` checks every demo scenario lands in the right state at 1300, 1500 and 1800 NGN/USD, so the demo does not depend on today's rate.
 
-Rules baseline: 14/26 emails fully correct, 7/9 engine verdicts correct. Run with a Gemini key to fill in the model column.
+Live eval (Dec 10, `gemini-3.8-flash`): Gemini 24/26 emails fully correct vs 14/26 for the rules baseline, 9/9 engine verdicts vs 7/9, and 20/20 statement vendors vs 17/20. On the free tier a back-to-back rerun scored lower (15/26) when quota ran short, so results can vary run to run.
 
 ## Limitations
 
 - A real price rise smaller than the FX allowance (default 6%) is treated as FX noise and missed.
-- Bundled app store charges (`APPLE.COM/BILL`) cannot be split by vendor from the bank side.
+- App store charges (Google Play, Apple) are split per app by price and matched to receipts; a store charge with no receipt at that price stays unnamed.
 - The naira card statement in demo mode is synthetic, generated at today's mid-market rate plus a 3.5% card spread. Adobe, Canva, Apple and Showmax lines are seeded scenarios and are labelled in the UI.
 - Plaid does not cover Nigerian banks. Plaid mode runs in sandbox with Plaid's test merchants; a Nigerian open banking provider (Mono) is the production path.
 - The agent cannot click through cancel pages; it writes to support and reads replies. Whether a discount comes back is up to the company.
@@ -70,7 +70,7 @@ Rules baseline: 14/26 emails fully correct, 7/9 engine verdicts correct. Run wit
 
 ## Stack
 
-Next.js 14 (App Router, TypeScript) on Vercel · Gemini API (REST) · Gmail API (read-only OAuth) · Plaid sandbox (`/transactions/sync`, `/transactions/recurring/get`) · open.er-api.com for FX · no database (tokens live in httpOnly cookies).
+Next.js 14 (App Router, TypeScript) on Vercel · Gemini API (REST) · Gmail API (OAuth: read receipts, send approved messages) · pdf.js for bank PDFs in the browser · Plaid sandbox (`/transactions/sync`, `/transactions/recurring/get`) · open.er-api.com for FX · no database (tokens live in httpOnly cookies).
 
 Pre-existing components: Next.js, React, the `plaid` SDK, Google fonts (Geist, Geist Mono, Instrument Serif), and brand logos from the open Iconify "logos", Simple Icons and Arcticons sets (saved in `public/logos`; each logo belongs to its brand). Everything in `lib/`, `app/`, `scripts/` and `data/` was written during the event.
 
